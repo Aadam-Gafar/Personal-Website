@@ -3,6 +3,7 @@
    foundation: near-black terminal, clinical green grid
    geometry:   1px rules, hard corners, deliberate negative space
    motion:     instant, stepped, calculated — no slow fades
+   type:       Geist Mono for every role · every heading UPPERCASE
    ════════════════════════════════════════════════════════════════════ */
 
 *,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
@@ -24,7 +25,7 @@
   --green-glow:  rgba(61,240,143,.45);
   --green-ink:   #02130a;   /* text on green */
 
-  --mono: 'Cascadia Mono', ui-monospace, monospace;
+  --mono: 'Geist Mono', ui-monospace, monospace;
 
   /* motion: one speed. snap. */
   --snap: 70ms linear;
@@ -112,6 +113,8 @@ a:visited  { color:var(--text) }
 a:hover    { color:var(--green) }
 .accent-link:visited { color:var(--green) }
 h2,h3 { font-size:inherit; font-weight:inherit; color:inherit }
+/* rule: every heading is uppercase (card titles are headings too) */
+h1,h2,h3,h4,h5,h6,.card-title { text-transform:uppercase }
 
 /* ── header ── */
 header.masthead { padding:3rem 0 2.5rem; animation:boot .24s steps(3,end) both }
@@ -133,7 +136,7 @@ html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
 h1 {
   font-size:clamp(1.8rem, 4.6vw, 3rem);
   font-weight:700; color:var(--text-bright);
-  text-transform:uppercase; letter-spacing:.005em; line-height:1.18;
+  letter-spacing:-.025em; line-height:1.12;
   animation:boot .18s steps(2,end) both;
 }
 
@@ -211,7 +214,7 @@ section::after  { right:0; transform:translate(50%,0) }
   gap:1rem; margin-bottom:3rem;
 }
 .section-label {
-  font-size:11px; letter-spacing:.22em; color:var(--green); text-transform:uppercase;
+  font-size:11px; letter-spacing:.22em; color:var(--green);
 }
 .section-label::before {
   content:counter(sec, decimal-leading-zero) ' / ';
@@ -244,7 +247,7 @@ section::after  { right:0; transform:translate(50%,0) }
 
 .card-body   { padding:1.5rem 1.5rem 1.4rem; display:flex; flex-direction:column; flex:1 }
 .card-header { display:flex; flex-direction:column; gap:.7rem; margin-bottom:.9rem }
-.card-title  { font-size:14px; font-weight:700; color:var(--text-bright); text-decoration:none }
+.card-title  { font-size:14px; font-weight:600; letter-spacing:.04em; color:var(--text-bright); text-decoration:none }
 .card-title:visited { color:var(--text-bright) }
 .card-links  { display:flex; gap:.5rem; flex-wrap:wrap }
 .card-desc   { flex:1; margin-bottom:1.4rem }
@@ -267,7 +270,7 @@ section::after  { right:0; transform:translate(50%,0) }
   box-shadow:0 0 5px var(--green-glow);
 }
 .timeline-header { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:.85rem }
-.timeline-role   { font-size:13.5px; font-weight:700; color:var(--text-bright) }
+.timeline-role   { font-size:13.5px; font-weight:600; letter-spacing:.04em; color:var(--text-bright) }
 .timeline-meta   { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--text); white-space:nowrap }
 .timeline-list   { list-style:none; display:flex; flex-direction:column; gap:.45rem }
 .timeline-list li { padding-left:1.2rem; position:relative }
