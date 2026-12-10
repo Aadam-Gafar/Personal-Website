@@ -234,15 +234,15 @@ section { padding-top:var(--space); border-top:1px solid var(--line-strong); con
    reverse video, like a selected menu item.
    The tab row is a block of the page like the hero and each card, so the
    panel is --space below it. Its rows are lines of text, stacked with no
-   space between. The buttons sit in a grid on the page's left edge, every
-   button as wide as the widest label, the label centred: four across
-   while they fit the column, then two by two, then one per line. The
+   space between. The buttons are a grid across the full column, sharing
+   its width equally, each label centred: four across while each column
+   still fits the widest label, then two by two, then one per line. The
    breakpoints are the widest label, [experience], 12 characters, per
    column, plus the --gap between columns */
 /* switching tabs scrolls the row to the top of the screen (main.js); it
    stops a page margin short of the edge, like the top of the page */
 .tabs {
-  display:grid; grid-template-columns:repeat(4, 1fr); width:fit-content;
+  display:grid; grid-template-columns:repeat(4, 1fr);
   column-gap:var(--gap); margin-bottom:var(--space);
   scroll-margin-top:calc(var(--space) / 2);
 }
