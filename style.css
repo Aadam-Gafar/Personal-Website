@@ -30,11 +30,10 @@
   --snap: 70ms linear;
 }
 
-html { scrollbar-color:#143424 var(--bg); scroll-behavior:smooth }
+html { scrollbar-color:#143424 var(--bg) }
 
 body {
   background:var(--bg);
-  min-height:100vh;
   overflow-x:hidden;
 }
 
@@ -103,7 +102,6 @@ body::before {
   --ascii-row: calc(var(--ascii-cell) * 1.05);
   width:calc(var(--cols) * 1ch);
   margin:0 0 0 calc(var(--type) * 2.5);
-  pointer-events:none;
   user-select:none;
   font-family:var(--mono);
   font-size:var(--ascii-cell);
@@ -129,7 +127,6 @@ body::before {
 /* ── page frame ── */
 .wrap {
   max-width:960px; margin:0 auto; padding:0 3rem;
-  position:relative; z-index:1;
   border-left:1px solid var(--line);
   border-right:1px solid var(--line);
   min-height:100vh;
@@ -182,14 +179,9 @@ section:nth-of-type(1) { animation-delay:.12s }
 section:nth-of-type(2) { animation-delay:.22s }
 section:nth-of-type(3) { animation-delay:.32s }
 section:nth-of-type(4) { animation-delay:.42s }
-section:nth-of-type(5) { animation-delay:.52s }
-section:nth-of-type(6) { animation-delay:.62s }
 
-.section-head {
-  display:flex; justify-content:space-between; align-items:baseline;
-  gap:1rem; margin-bottom:3rem;
-}
 /* section labels are numbered: 01 / ABOUT */
+h2 { margin-bottom:3rem }
 h2::before {
   content:counter(sec, decimal-leading-zero) ' / ';
   color:var(--text-bright);
@@ -203,11 +195,11 @@ h2::before {
 
 .card {
   background:var(--bg-raised); border:1px solid var(--line);
-  padding:1.5rem 1.5rem 1.4rem; display:flex; flex-direction:column;
+  padding:1.5rem 1.5rem 1.4rem;
   min-width:0;
 }
 
-.card-desc   { flex:1; margin:.9rem 0 1.4rem }
+.card-desc   { margin:.9rem 0 1.4rem }
 .card-footer { display:flex; gap:1.75rem; border-top:1px solid var(--line); padding-top:1rem }
 .meta-item   { display:flex; align-items:center; gap:.6ch }
 .lang-dot    { width:7px; height:7px; display:inline-block; flex-shrink:0 }
@@ -247,7 +239,6 @@ html.booting h1 { visibility:hidden; height:0 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation:none !important; transition:none !important }
-  html { scroll-behavior:auto }
 }
 
 /* ── small screens ── */
@@ -256,7 +247,7 @@ html.booting h1 { visibility:hidden; height:0 }
   header.masthead { padding:1.25rem 0 2.5rem }
   section { padding:2.5rem 0 }
   section:last-of-type { padding-bottom:1.25rem }
-  .section-head { margin-bottom:2rem }
+  h2 { margin-bottom:2rem }
   .card { padding:1.25rem }
   .card-footer { flex-wrap:wrap; gap:.75rem 1.25rem }
 }
