@@ -8,6 +8,27 @@
    portrait:   Geist Mono
    ════════════════════════════════════════════════════════════════════ */
 
+/* ── fonts ──
+   self-hosted in fonts/ (SIL Open Font License, alongside), so the page
+   depends on no third party and the boot can wait for them. Kode Mono is
+   one variable font covering every weight used; the portrait's art is
+   plain ASCII, so Geist Mono needs only its latin set */
+@font-face {
+  font-family:'Kode Mono'; font-style:normal; font-weight:400 700; font-display:swap;
+  src:url(fonts/kode-mono-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family:'Kode Mono'; font-style:normal; font-weight:400 700; font-display:swap;
+  src:url(fonts/kode-mono-latin-ext.woff2) format('woff2');
+  unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family:'Geist Mono'; font-style:normal; font-weight:400; font-display:swap;
+  src:url(fonts/geist-mono-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 *,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
 /* hidden always wins, even over a component's own display (the tab panels) */
 [hidden] { display:none !important }
@@ -166,15 +187,15 @@ header.masthead {
   animation:boot .24s steps(3,end) both;
 }
 
-/* typing indicator, in its line's colour: the hero prompt's, during the
-   boot sequence only. Solid while typing, blinking ("idle") during the
-   pre-enter pause, gone after enter */
+/* typing indicator, in the hero prompt's colour, during the boot until
+   enter (see "boot"). It's the first thing on screen, blinking while the
+   page loads; solid while the prompt types, blinking again until enter */
 .cursor {
   display:none; width:.6em; height:1em;
   background:currentColor; vertical-align:-.15em; margin-left:.35ch;
 }
-html.booting .cursor { display:inline-block }
-html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
+:is([data-boot="waiting"], [data-boot="typing"]) .cursor { display:inline-block }
+:is([data-boot="waiting"], [data-boot="typing"]) .cursor:not(.typing) { animation:blink .5s steps(1) infinite }
 
 /* hero lockup: the portrait and the text block (prompt above headline) share
    one grid cell, anchored to the bottom, so the text overlaps the portrait,
@@ -191,9 +212,10 @@ html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
 .hero h1 { text-wrap:balance; text-box:trim-end alphabetic }
 
 /* ── sections ──
-   about, then the tabs; dividers are static. As part of the boot, main.js
-   prints the about text in, glitches the tab buttons in and prints the
-   open panel in */
+   about, then the tabs. Dividers are static: each appears with its
+   section, when that section's step of the boot starts (main.js prints
+   the about text in, then glitches the tab buttons in and prints the open
+   panel in) */
 section { padding:var(--space) 0; border-top:1px solid var(--line-strong) }
 /* the page's own padding (.wrap) is the space below the last card */
 section:last-of-type { padding-bottom:0 }
@@ -231,17 +253,25 @@ section:last-of-type { padding-bottom:0 }
 .card-desc   { margin:.9rem 0 1.4rem }
 .card-footer { display:flex; flex-wrap:wrap; column-gap:var(--gap); border-top:1px solid var(--line); padding-top:1rem }
 
-/* ── boot sequence ──
-   html.booting is set inline in <head> (skipped for reduced-motion / no-JS),
-   removed by main.js once the prompt finishes "typing" and hits enter.
-   The sections stay out (display:none) until reveal.
-   During the intro the text block sits at the top of the hero with the
-   headline collapsed, so the prompt types in the top-left corner. On reveal
-   the block drops to the bottom and main.js animates the prompt down onto
-   the headline while decoding it in. */
-html.booting section { display:none }
-html.booting .hero-text { align-self:start }
-html.booting h1 { visibility:hidden; height:0 }
+/* ── boot ──
+   data-boot on <html> means the boot owns the page. It's set inline in
+   <head> before first paint, only when JS runs and motion is allowed, and
+   main.js removes it when the boot is done; it's also dropped if main.js
+   fails to load or hasn't started within 3s. Without it the page shows
+   complete. Its value is the phase: waiting (for main.js), typing (the
+   prompt), printing (after enter).
+   Everything the boot animates is marked data-step in the HTML and stays
+   hidden until main.js starts its step, so nothing can show before its
+   turn, however late the script, fonts or art arrive */
+[data-boot] [data-step] { visibility:hidden }
+/* the prompt types from an empty line, so its text takes no room until then */
+[data-boot] .prompt > [data-step] { display:none }
+/* before enter there's only the prompt line, in the hero's top-left corner:
+   headline collapsed, no sections. At enter the text block drops to the
+   bottom and main.js animates the prompt down onto the headline */
+:is([data-boot="waiting"], [data-boot="typing"]) section { display:none }
+:is([data-boot="waiting"], [data-boot="typing"]) .hero-text { align-self:start }
+:is([data-boot="waiting"], [data-boot="typing"]) h1 { height:0 }
 
 /* ── motion ── */
 @keyframes boot {

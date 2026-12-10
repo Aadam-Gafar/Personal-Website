@@ -19,9 +19,11 @@ const PROJECTS = [
 
 // ── constants ─────────────────────────────────────────────────────────────────
 
-const BOOT_START_DELAY = 180;
+const FONT_WAIT = 1000;            // most ms the boot waits for the fonts
+const BOOT_START_DELAY = 180;      // ms the cursor blinks before the prompt types
 const TYPE_SPEED = 24;             // ms per character the hero prompt types
-const BOOT_ENTER_DELAY = 1000;
+const BOOT_ENTER_DELAY = 1000;     // ms the cursor blinks before enter
+const ART_WAIT = 2000;             // most ms past that the boot waits for the portrait art
 const PROMPT_DROP_DURATION = 400;
 const PROMPT_DROP_EASING = 'steps(8, end)';
 // print-ins: rows printed per frame, rows in the scrambled edge, ms per frame.
@@ -47,13 +49,18 @@ const randInt = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1)
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// types text into a text node one character at a time, then calls done
-function typeInto(node, text, done) {
+const sleep = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+
+// a promise's value, or null if it takes longer than ms
+const within = (promise, ms) => Promise.race([promise, sleep(ms).then(() => null)]);
+
+// types text into an element one character at a time, then calls done
+function typeInto(el, text, done) {
     let typed = 0;
 
     const step = () => {
         typed += 1;
-        node.textContent = text.slice(0, typed);
+        el.textContent = text.slice(0, typed);
         if (typed < text.length) {
             window.setTimeout(step, TYPE_SPEED);
         } else {
@@ -64,59 +71,51 @@ function typeInto(node, text, done) {
     window.setTimeout(step, TYPE_SPEED);
 }
 
+// resolves an element's text left to right from scrambled glitch characters
+function decodeText(el) {
+    if (!el || prefersReducedMotion()) return;
+
+    const finalText = el.textContent;
+    let resolved = 0;
+
+    const step = () => {
+        if (resolved >= finalText.length) {
+            el.textContent = finalText;
+            return;
+        }
+
+        el.textContent = [...finalText].map((char, i) =>
+            i < resolved || !/\S/.test(char)
+                ? char
+                : MATRIX_GLITCH_SYMBOLS[Math.floor(Math.random() * MATRIX_GLITCH_SYMBOLS.length)]
+        ).join('');
+
+        resolved += DECODE_CHARS_PER_FRAME;
+        window.setTimeout(step, DECODE_INTERVAL);
+    };
+
+    step();
+}
+
+// ── portrait ──────────────────────────────────────────────────────────────────
+// The portrait is ~28k characters. It renders as one element per row so
+// every animation frame touches only the few affected rows instead of
+// re-parsing the whole artwork into DOM. CSS does all the sizing from the
+// column count (see #matrix-portrait); rows start blank and keep their
+// height, so the layout is final before the print-in starts.
+
 async function fetchMatrixArt(file) {
     const r = await fetch(file, { cache: 'force-cache' });
     return r.ok ? (await r.text()).replace(/\r\n?/g, '\n') : '';
 }
 
-// The portrait is ~28k characters. It renders as one element per row so
-// every animation frame touches only the few affected rows instead of
-// re-parsing the whole artwork into DOM. CSS does all the sizing from the
-// column count (see #matrix-portrait); rows start blank and keep their
-// height, so the layout is final before the print-in starts. Fires
-// portraitdone once the art is printed (or failed to load), which starts
-// the sections.
-async function initMatrixPortrait() {
-    const portrait = document.getElementById('matrix-portrait');
-    const done = () => window.dispatchEvent(new Event('portraitdone'));
-    if (!portrait) {
-        done();
-        return;
-    }
-
+// the art as rows, trimmed to the drawing; null if it's missing or fails to load
+async function loadArt() {
     try {
         const rows = cropToInk((await fetchMatrixArt(MATRIX_ART_FILE)).split('\n'));
-        if (!rows.length) {
-            done();
-            return;
-        }
-
-        portrait.style.setProperty('--cols', Math.max(...rows.map(row => row.length)));
-        const rowEls = rows.map(() => {
-            const el = document.createElement('span');
-            el.className = 'ascii-row';
-            return el;
-        });
-        portrait.append(...rowEls);
-
-        if (prefersReducedMotion()) {
-            rowEls.forEach((el, i) => { el.textContent = rows[i]; });
-            return;
-        }
-
-        const start = () => flowIn(rows.map((row, i) => [[rowEls[i], row]]), PORTRAIT_FLOW, () => {
-            noisePortrait(portrait, rowEls, rows);
-            done();
-        });
-
-        if (document.documentElement.classList.contains('booting')) {
-            window.addEventListener('bootdone', start, { once: true });
-        } else {
-            start();
-        }
+        return rows.length ? rows : null;
     } catch {
-        portrait.remove();
-        done();
+        return null;
     }
 }
 
@@ -129,6 +128,35 @@ function cropToInk(rows) {
     const left = Math.min(...body.filter(row => /\S/.test(row)).map(row => row.search(/\S/)));
     const right = Math.max(...body.map(row => row.trimEnd().length));
     return body.map(row => row.slice(left, right));
+}
+
+// fills the portrait with one blank element per art row and returns them;
+// with no art the portrait is removed, and it returns null
+function buildPortrait(portrait, rows) {
+    if (!rows) {
+        portrait.remove();
+        return null;
+    }
+
+    portrait.style.setProperty('--cols', Math.max(...rows.map(row => row.length)));
+    const rowEls = rows.map(() => {
+        const el = document.createElement('span');
+        el.className = 'ascii-row';
+        return el;
+    });
+    portrait.append(...rowEls);
+    return rowEls;
+}
+
+// without the boot: the art appears as soon as it loads, then idles
+async function showPortrait(art) {
+    const portrait = document.getElementById('matrix-portrait');
+    const rows = await art;
+    const rowEls = buildPortrait(portrait, rows);
+    if (!rowEls) return;
+
+    rowEls.forEach((el, i) => { el.textContent = rows[i]; });
+    if (!prefersReducedMotion()) noisePortrait(portrait, rowEls, rows);
 }
 
 const scrambleRow = row => [...row].map(char =>
@@ -261,42 +289,14 @@ function initProjects() {
     document.getElementById('projects').innerHTML = PROJECTS.map(buildCard).join('');
 }
 
-// ── about and tabs ────────────────────────────────────────────────────────────
-// The boot carries on past the hero, printing the whole page like a
-// terminal, without waiting for you to scroll: once the portrait is done
-// the about text prints in like it, then the tab buttons glitch in
-// together, decoding from scrambled characters like the headline, as the
-// open tab's panel (projects) prints in below them, each card's box
-// printing down with its text. Switching tabs prints the new panel in the
-// same way.
-
-// the text and cards of an element, ready to print in
-const printable = el => ({ cells: splitWords(el), cards: [...el.querySelectorAll('.card')] });
-
-function initIntro(openTab) {
-    if (prefersReducedMotion()) return;
-
-    const aboutText = printable(document.getElementById('about'));
-    hideContent(aboutText);
-    const row = document.querySelector('.tabs');
-    row.classList.add('unprinted');
-    hideContent(openTab);
-
-    // the tabs can't be clicked until they appear, and the panel starts
-    // printing as they do, so its stop is ready for any switch
-    window.addEventListener('portraitdone', () => printContent(aboutText, () => {
-        row.classList.remove('unprinted');
-        row.querySelectorAll('.tab').forEach(button => decodeText(button));
-        openTab.stop = printContent(openTab, () => {});
-    }), { once: true });
-}
+// ── tabs ──────────────────────────────────────────────────────────────────────
 
 // One panel is always open, the first tab's (projects) to start: a tab
 // switches to its panel, and the open tab does nothing. The arrow keys
 // move between the tabs, as in any tab list; only the open tab is in the
 // tab order. Panels are hidden here rather than in the HTML, so without JS
-// all of them show. With reduced motion a panel appears without its
-// print-in. Returns the open tab, which the intro prints in
+// all of them show. Switching prints the new panel in, or with reduced
+// motion shows it at once. Returns the open tab, which the boot prints in
 function initTabs() {
     const motion = !prefersReducedMotion();
 
@@ -342,6 +342,12 @@ function initTabs() {
     return tabs[0];
 }
 
+// ── text print-ins ────────────────────────────────────────────────────────────
+// Section text and cards print in line by line, like the portrait: during
+// the boot, and when a tab switches panels.
+
+// the text and cards of an element, ready to print in
+const printable = el => ({ cells: splitWords(el), cards: [...el.querySelectorAll('.card')] });
 
 // wraps each word of an element's text in a span, so the print-in can find
 // the lines by position, and returns [span, text] cells. The spans stay
@@ -414,75 +420,119 @@ function printContent(content, done) {
     });
 }
 
-// ── boot sequence ─────────────────────────────────────────────────────────────
-// Types the masthead prompt, "presses enter", then reveals the page by
-// dropping html.booting (set inline in <head>; absent for reduced motion).
+// ── boot ──────────────────────────────────────────────────────────────────────
+// The page comes up like a terminal, one step after another: the cursor
+// blinks while the fonts load, the prompt types, "enter" drops it onto the
+// headline as that decodes in, the portrait prints, the about text prints,
+// then the tab buttons glitch in as the open panel prints below them.
+//
+// The boot owns the page through data-boot on <html>, set inline in <head>
+// (see "boot" in style.css). Each animated element is marked data-step in
+// the HTML and stays hidden until its step starts, which removes the mark in
+// the same moment it sets up the element's starting state, so nothing can
+// show before its turn. The boot ends, removing data-boot, once its last
+// step has started, or at once on an error, with everything shown. If
+// data-boot is gone by the time this script runs (reduced motion, or the 3s
+// fallback in <head> gave up waiting for it), the page is already complete
+// and is left as it is.
 
-function initBootSequence() {
+// a step starts: its element leaves the boot's hold
+const startStep = el => el.removeAttribute('data-step');
+
+async function boot(openTab, art) {
     const root = document.documentElement;
-    if (!root.classList.contains('booting')) return;
+    root.dataset.boot = 'typing';   // taken over: the fallback in <head> stands down
 
-    // the prompt types in the hero's top-left corner; on reveal the layout
-    // moves it onto the headline, and it animates down from where it was
-    const prompt = document.querySelector('.prompt');
-    const reveal = () => {
-        const before = prompt?.getBoundingClientRect().top;
-        root.classList.remove('booting');
-        const after = prompt?.getBoundingClientRect().top;
-        prompt?.animate(
-            [{ transform: `translateY(${before - after}px)` }, { transform: 'none' }],
-            { duration: PROMPT_DROP_DURATION, easing: PROMPT_DROP_EASING }
-        );
-        decodeText(document.querySelector('h1'));
-        window.dispatchEvent(new Event('bootdone'));
-    };
-    const cursor = document.querySelector('.cursor');
-    const promptText = document.querySelector('.prompt > span')?.firstChild;
+    try {
+        await within(Promise.all([
+            document.fonts.load('1em "Kode Mono"'),
+            document.fonts.load('1em "Geist Mono"'),
+        ]), FONT_WAIT);
+        await typePrompt();
+        await sleep(BOOT_ENTER_DELAY);
 
-    if (!promptText) {
-        reveal();
-        return;
-    }
+        const portrait = document.getElementById('matrix-portrait');
+        const rows = await within(art, ART_WAIT);
+        const rowEls = buildPortrait(portrait, rows);
+        enter();
 
-    const fullText = promptText.textContent;
-    promptText.textContent = '';
-
-    window.setTimeout(() => typeInto(promptText, fullText, () => {
-        cursor?.classList.add('waiting');            // cursor blinks while idle
-        window.setTimeout(reveal, BOOT_ENTER_DELAY); // enter ↵
-    }), BOOT_START_DELAY);
-}
-
-// resolves an element's text left to right from scrambled glitch characters
-function decodeText(el) {
-    if (!el || prefersReducedMotion()) return;
-
-    const finalText = el.textContent;
-    let resolved = 0;
-
-    const step = () => {
-        if (resolved >= finalText.length) {
-            el.textContent = finalText;
-            return;
+        if (rowEls) {
+            startStep(portrait);
+            await new Promise(done => flowIn(rows.map((row, i) => [[rowEls[i], row]]), PORTRAIT_FLOW, done));
+            noisePortrait(portrait, rowEls, rows);
         }
 
-        el.textContent = [...finalText].map((char, i) =>
-            i < resolved || !/\S/.test(char)
-                ? char
-                : MATRIX_GLITCH_SYMBOLS[Math.floor(Math.random() * MATRIX_GLITCH_SYMBOLS.length)]
-        ).join('');
+        const about = document.getElementById('about');
+        const aboutText = printable(about);
+        hideContent(aboutText);
+        startStep(about);
+        await new Promise(done => printContent(aboutText, done));
 
-        resolved += DECODE_CHARS_PER_FRAME;
-        window.setTimeout(step, DECODE_INTERVAL);
-    };
+        // the boot hands the open panel to the tabs mid-print, so a switch
+        // can stop it
+        const tabs = document.querySelector('.tabs');
+        hideContent(openTab);
+        startStep(tabs.closest('section'));
+        tabs.querySelectorAll('.tab').forEach(button => decodeText(button));
+        openTab.stop = printContent(openTab, () => {});
+    } catch (error) {
+        showAll();
+        throw error;
+    } finally {
+        delete root.dataset.boot;
+    }
+}
 
-    step();
+// the prompt types out after a beat: the cursor is solid while it types,
+// blinking either side
+function typePrompt() {
+    const text = document.querySelector('.prompt > [data-step]');
+    const cursor = document.querySelector('.cursor');
+    const fullText = text.textContent;
+    text.textContent = '';
+    startStep(text);
+
+    return new Promise(resolve => window.setTimeout(() => {
+        cursor.classList.add('typing');
+        typeInto(text, fullText, () => {
+            cursor.classList.remove('typing');
+            resolve();
+        });
+    }, BOOT_START_DELAY));
+}
+
+// enter ↵: the text block drops from the top of the hero to the bottom, the
+// prompt animating down onto the headline, which decodes in
+function enter() {
+    const prompt = document.querySelector('.prompt');
+    const headline = document.querySelector('h1');
+    const before = prompt.getBoundingClientRect().top;
+
+    document.documentElement.dataset.boot = 'printing';
+    startStep(headline);
+    decodeText(headline);
+
+    const after = prompt.getBoundingClientRect().top;
+    prompt.animate(
+        [{ transform: `translateY(${before - after}px)` }, { transform: 'none' }],
+        { duration: PROMPT_DROP_DURATION, easing: PROMPT_DROP_EASING }
+    );
+}
+
+// after an error mid-boot: whatever the boot was holding back shows as it is
+function showAll() {
+    document.querySelectorAll('.unprinted').forEach(el => el.classList.remove('unprinted'));
+    document.querySelectorAll('.card').forEach(card => { card.style.clipPath = ''; });
 }
 
 // ── init ──────────────────────────────────────────────────────────────────────
 
-// the intro listens for portraitdone, so it's set up before the portrait
 initProjects();
-initIntro(initTabs());
-initBootSequence();
-initMatrixPortrait();
+const openTab = initTabs();
+const art = loadArt();   // loads while the prompt types
+
+if (document.documentElement.dataset.boot === 'waiting') {
+    boot(openTab, art);
+} else {
+    showPortrait(art);
+}

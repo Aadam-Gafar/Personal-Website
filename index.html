@@ -6,21 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="aadam gafar — data scientist. Building tools for people who hate wasting time.">
     <title>aadam gafar</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="fonts/kode-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="face.txt" as="fetch">
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono&family=Kode+Mono:wght@400;600;700&display=swap"
-        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/svg+xml" href="art/icon.svg">
     <script>
-        // boot gate: hide everything but the prompt until main.js finishes the
-        // typing sequence. Failsafe reveal in case main.js never loads.
+        // The boot owns the page from first paint (see "boot" in style.css and
+        // main.js), when JS runs and motion is allowed. If main.js hasn't taken
+        // over within 3s, the boot is dropped and the page shows complete
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            document.documentElement.classList.add('booting');
-            setTimeout(function () { document.documentElement.classList.remove('booting'); }, 4000);
+            document.documentElement.dataset.boot = 'waiting';
+            setTimeout(function () {
+                if (document.documentElement.dataset.boot === 'waiting') delete document.documentElement.dataset.boot;
+            }, 3000);
         }
     </script>
+    <!-- if main.js can't load, the boot is dropped and the page shows complete -->
+    <script src="main.js" defer onerror="delete document.documentElement.dataset.boot"></script>
 </head>
 
 <body>
@@ -29,18 +32,18 @@
 
         <header class="masthead">
             <div class="hero">
-                <pre id="matrix-portrait" aria-hidden="true"></pre>
+                <pre id="matrix-portrait" aria-hidden="true" data-step></pre>
                 <div class="hero-text">
                     <div class="prompt">
-                        <span>&gt; aadam gafar<span class="cursor" aria-hidden="true"></span></span>
+                        <span data-step>&gt; aadam gafar</span><span class="cursor" aria-hidden="true"></span>
                     </div>
-                    <h1>Building tools for people
+                    <h1 data-step>Building tools for people
                         who hate wasting time.</h1>
                 </div>
             </div>
         </header>
 
-        <section id="about">
+        <section id="about" data-step>
             <p>
                 Software developer transitioning to data science with 3+ years of experience and advanced ML training
                 from Cambridge. Building production-ready forecasting models and local-first desktop software.
@@ -49,7 +52,7 @@
                 or by <a href="mailto:aadamhgafar@gmail.com">email ↗</a>.</p>
         </section>
 
-        <section>
+        <section data-step>
             <div class="tabs" role="tablist">
                 <button class="tab" id="tab-projects" role="tab" aria-selected="true" aria-controls="projects"
                     aria-label="projects">[ projects ]</button>
@@ -120,7 +123,6 @@
         </section>
     </div>
 
-    <script src="main.js"></script>
 </body>
 
 </html>
