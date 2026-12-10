@@ -20,7 +20,7 @@ const PROJECTS = [
 // ── constants ─────────────────────────────────────────────────────────────────
 
 const BOOT_START_DELAY = 180;
-const TYPE_SPEED = 24;             // ms per character: the hero prompt and section labels
+const TYPE_SPEED = 24;             // ms per character the hero prompt types
 const BOOT_ENTER_DELAY = 1000;
 const PROMPT_DROP_DURATION = 400;
 const PROMPT_DROP_EASING = 'steps(8, end)';
@@ -33,7 +33,7 @@ const DECODE_CHARS_PER_FRAME = 2;
 const MATRIX_GLITCH_SYMBOLS = '@#%&$WM8B';
 const MATRIX_ART_FILE = 'face.txt';
 // idle signal noise on the portrait; [min, max] pairs are picked from at random
-const NOISE_IDLE = [2500, 5000];   // ms between bursts
+const NOISE_IDLE = [1000, 5000];   // ms between bursts
 const NOISE_FRAMES = 4;            // stepped frames per burst
 const NOISE_INTERVAL = 40;         // ms per frame
 const NOISE_BAND = [1, 5];         // rows that slip together
@@ -263,10 +263,10 @@ function initProjects() {
 
 // ── about and tabs ────────────────────────────────────────────────────────────
 // After the hero the page keeps printing like a terminal: the about text
-// prints in like the portrait, then the tab buttons type in one after
-// another like the hero prompt, each box appearing as its typing starts.
-// Each step waits for the one before and for its element to scroll into
-// view; one already scrolled past appears at once. A tab button shows its
+// prints in like the portrait, then the tab buttons glitch in together,
+// decoding from scrambled characters like the headline. Each step waits
+// for the one before and for its element to scroll into view; one already
+// scrolled past appears at once. A tab button shows its
 // panel below the row and prints it in, each card's box printing down with
 // its text. One panel is open at a time; the open tab's button closes it.
 
@@ -279,8 +279,8 @@ function initIntro() {
     const about = document.getElementById('about');
     const aboutText = printable(about);
     hideContent(aboutText);
-    const buttons = [...document.querySelectorAll('.tab')];
-    buttons.forEach(button => button.classList.add('unprinted'));
+    const row = document.querySelector('.tabs');
+    row.classList.add('unprinted');
 
     const steps = [
         {
@@ -288,11 +288,15 @@ function initIntro() {
             print: done => printContent(aboutText, done),
             show: () => showContent(aboutText),
         },
-        ...buttons.map(button => ({
-            el: button,
-            print: done => typeButton(button, done),
-            show: () => button.classList.remove('unprinted'),
-        })),
+        {
+            el: row,
+            print: done => {
+                row.classList.remove('unprinted');
+                row.querySelectorAll('.tab').forEach(button => decodeText(button));
+                done();
+            },
+            show: () => row.classList.remove('unprinted'),
+        },
     ];
 
     const next = i => {
@@ -344,21 +348,6 @@ function initTabs() {
     }));
 }
 
-// types a button's label in like the hero prompt, the cursor solid while it
-// types. The button keeps its full width, so the row doesn't shift
-function typeButton(button, done) {
-    const node = button.firstChild;
-    const text = node.textContent;
-    button.style.minWidth = `${button.getBoundingClientRect().width}px`;
-    node.textContent = '';
-    button.classList.replace('unprinted', 'typing');
-
-    typeInto(node, text, () => {
-        button.classList.remove('typing');
-        button.style.minWidth = '';
-        done();
-    });
-}
 
 // wraps each word of an element's text in a span, so the print-in can find
 // the lines by position, and returns [span, text] cells. The spans stay

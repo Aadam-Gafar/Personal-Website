@@ -19,13 +19,13 @@
 
   /* the grid */
   --line:        rgba(120,245,175,.22);   /* card borders, rules inside cards */
-  --line-strong: rgba(120,245,175,.40);   /* section dividers, tab buttons, list dashes */
+  --line-strong: rgba(120,245,175,.40);   /* section dividers, list dashes */
 
   /* ink: content sits on three near-grey levels, evenly spaced in
      perceived lightness (oklch L .58 / .76 / .94, same hue and chroma).
-     Green is the terminal itself: prompt lines (the hero prompt, the tab
-     buttons) and the cursor, the open tab, the portrait, and the page
-     reacting to you (hover, focus, selection). No other hues */
+     Green is the terminal itself: the hero prompt, the tab buttons and
+     the cursor, the open tab, the portrait, and the page reacting to you
+     (hover, focus, selection). No other hues */
   --text-dim:    #6c8074;   /* metadata */
   --text:        #a2b7ab;   /* body */
   --text-bright: #dbf2e4;   /* headline, titles, links */
@@ -75,9 +75,10 @@ h1 {
   font-size:var(--type); font-weight:700; line-height:1.12; letter-spacing:-.025em;
   text-transform:uppercase; color:var(--text-bright);
 }
-/* prompt lines: body text in green. The hero's "> aadam gafar" sits on
-   the headline; the tab buttons are prompt lines in boxes ("> projects").
-   Buttons don't inherit type by default, so they're set to body text */
+/* the terminal's own lines: body text in green. The hero's "> aadam
+   gafar" sits on the headline; the tab buttons are text-mode buttons,
+   "[ projects ]". Buttons don't inherit type by default, so they're set
+   to body text */
 .prompt, .tab { color:var(--green) }
 button { font:inherit }
 h3 {
@@ -165,9 +166,9 @@ header.masthead {
   animation:boot .24s steps(3,end) both;
 }
 
-/* typing indicator, in its line's colour. The hero's shows during the boot
-   sequence: solid while typing, blinking ("idle") during the pre-enter
-   pause, gone after enter. The tab buttons' are under "tabs" */
+/* typing indicator, in its line's colour: the hero prompt's, during the
+   boot sequence only. Solid while typing, blinking ("idle") during the
+   pre-enter pause, gone after enter */
 .cursor {
   display:none; width:.6em; height:1em;
   background:currentColor; vertical-align:-.15em; margin-left:.35ch;
@@ -191,29 +192,23 @@ html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
 
 /* ── sections ──
    about, then the tabs; dividers are static. main.js prints the about
-   text in and types the tab buttons in */
+   text in and glitches the tab buttons in */
 section { padding:var(--space) 0; border-top:1px solid var(--line-strong) }
 /* the page's own padding (.wrap) is the space below the last card */
 section:last-of-type { padding-bottom:0 }
 
 /* ── tabs ──
-   projects, education and experience: a row of buttons, each a prompt
-   line in a box, and one panel of cards for each below the row. One panel
-   is open at a time (main.js); its button is in reverse video, like a
-   selected menu item. Hover or keyboard focus shows the cursor blinking,
-   like the hero's before enter: the command is typed, waiting for enter.
-   The cursor sits in the button's right padding, so it never changes the
-   button's width */
-.tabs { display:flex; flex-wrap:wrap; gap:var(--gap) }
+   projects, education and experience: a centred row of text-mode buttons,
+   "[ projects ]", drawn with bracket characters rather than a box, and
+   one panel of cards for each below the row. One panel is open at a time
+   (main.js). The open tab, and any tab under the pointer or keyboard
+   focus, is in reverse video, like a selected menu item */
+.tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--gap) }
 .tab {
-  position:relative; padding:0 var(--gap);
-  border:1px solid var(--line-strong); background:none; cursor:pointer;
+  padding:0; border:0; background:none; cursor:pointer;
+  transition:background var(--snap), color var(--snap);
 }
-.tab[aria-expanded="true"] { background:var(--green); border-color:var(--green); color:var(--green-ink) }
-/* in the cell right after the label, as in a terminal: no gap */
-.tab .cursor { position:absolute; top:50%; translate:0 -50%; margin-left:0 }
-.tab:hover .cursor, .tab:focus-visible .cursor, .tab.typing .cursor { display:inline-block }
-.tab:hover:not(.typing) .cursor, .tab:focus-visible:not(.typing) .cursor { animation:blink .5s steps(1) infinite }
+.tab:hover, .tab:focus-visible, .tab[aria-expanded="true"] { background:var(--green); color:var(--green-ink) }
 
 /* ── cards ──
    one entry per card, for projects, education and experience:
