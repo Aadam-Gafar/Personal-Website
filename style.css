@@ -36,8 +36,8 @@
   --ascii: 'Geist Mono', ui-monospace, monospace;   /* the portrait */
 
   /* space, in rem like every size, so it follows the root size (see type) */
-  --gap:   1.25rem;   /* inside cards, between cards, above a section's cards */
-  --space: 3.5rem;    /* between sections; half is the page margin */
+  --gap:   1.25rem;   /* inside cards, between the tab buttons */
+  --space: 3.5rem;    /* between the page's blocks: sections, the tab row, cards; half is the page margin */
 
   /* the headline's size */
   --type: 3.2rem;
@@ -213,9 +213,10 @@ section:last-of-type { padding-bottom:0 }
 /* ── cards ──
    one entry per card, for projects, education and experience:
    title (a link with ↗ when the entry has one), description (paragraph
-   or list), metadata row (place and dates, or tech stack). The space
-   between the tabs and the first card is the same as between cards */
-.cards { display:grid; grid-template-columns:1fr; gap:var(--gap); padding-top:var(--gap) }
+   or list), metadata row (place and dates, or tech stack). The tab row
+   and each card are blocks of the page like the hero and the about text,
+   so they're --space apart, like the rest of the page's blocks */
+.cards { display:grid; grid-template-columns:1fr; gap:var(--space); padding-top:var(--space) }
 
 .card {
   background:var(--bg-raised); border:1px solid var(--line);
