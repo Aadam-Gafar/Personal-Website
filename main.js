@@ -295,16 +295,16 @@ function initProjects() {
 
 // ── tabs ──────────────────────────────────────────────────────────────────────
 
-// One panel is always open, the first tab's (projects) to start: a tab
-// switches to its panel, and the open tab does nothing. The arrow keys
-// move between the tabs, as in any tab list; only the open tab is in the
-// tab order. Panels are hidden here rather than in the HTML, so without JS
-// all of them show. Switching prints the new panel in, or with reduced
-// motion shows it at once. Returns the open tab, which the boot prints in
+// The tab buttons head the section below the hero, above their panels.
+// One panel is always open, the first tab's (about) to start: a tab switches to its panel, and the open tab does
+// nothing. The arrow keys move between the tabs, as in any tab list; only
+// the open tab is in the tab order. Panels are hidden here rather than in
+// the HTML, so without JS all of them show. Switching prints the new panel
+// in, or with reduced motion shows it at once. Returns the open tab, which
+// the boot prints in
 function initTabs() {
     const motion = !prefersReducedMotion();
     const row = document.querySelector('.tabs');
-    const section = row.closest('section');
 
     const tabs = [...document.querySelectorAll('.tab')].map(button => {
         const panel = document.getElementById(button.getAttribute('aria-controls'));
@@ -312,6 +312,7 @@ function initTabs() {
         if (motion) Object.assign(tab, printable(panel));
         return tab;
     });
+    const section = tabs[0].panel.closest('section');
 
     const setOpen = open => tabs.forEach(tab => {
         tab.button.setAttribute('aria-selected', tab === open);
@@ -470,8 +471,8 @@ function printContent(content, done) {
 // ── boot ──────────────────────────────────────────────────────────────────────
 // The page comes up like a terminal, one step after another: the cursor
 // blinks while the fonts load, the prompt types, "enter" drops it onto the
-// headline as that decodes in, the portrait prints, the about text prints,
-// then the tab buttons glitch in as the open panel prints below them.
+// headline as that decodes in, the portrait prints, then the tab buttons
+// glitch in below the hero as the open panel prints under them.
 //
 // The boot owns the page through data-boot on <html>, set inline in <head>
 // (see "boot" in style.css). Each animated element is marked data-step in
@@ -508,12 +509,6 @@ async function boot(openTab, art) {
             await new Promise(done => flowIn(rows.map((row, i) => [[rowEls[i], row]]), PORTRAIT_FLOW, done));
             noisePortrait(portrait, rowEls, rows);
         }
-
-        const about = document.getElementById('about');
-        const aboutText = printable(about);
-        hideContent(aboutText);
-        startStep(about);
-        await new Promise(done => printContent(aboutText, done));
 
         // the boot hands the open panel to the tabs mid-print, so a switch
         // can stop it

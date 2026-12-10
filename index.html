@@ -43,23 +43,25 @@
             </div>
         </header>
 
-        <section id="about" data-step>
-            <p>
-                Software developer transitioning to data science with 3+ years of experience and advanced ML training
-                from Cambridge. Building production-ready forecasting models and local-first desktop software.
-            </p>
-            <p>Get in touch on <a href="https://linkedin.com/in/agafar" target="_blank" rel="noopener">LinkedIn ↗</a>
-                or by <a href="mailto:aadamhgafar@gmail.com">email ↗</a>.</p>
-        </section>
-
         <section data-step>
             <div class="tabs" role="tablist">
-                <button class="tab" id="tab-projects" role="tab" aria-selected="true" aria-controls="projects"
+                <button class="tab" id="tab-about" role="tab" aria-selected="true" aria-controls="about"
+                    aria-label="about">[about]</button>
+                <button class="tab" id="tab-projects" role="tab" aria-selected="false" aria-controls="projects"
                     aria-label="projects">[projects]</button>
                 <button class="tab" id="tab-education" role="tab" aria-selected="false" aria-controls="education"
                     aria-label="education">[education]</button>
                 <button class="tab" id="tab-experience" role="tab" aria-selected="false" aria-controls="experience"
                     aria-label="experience">[experience]</button>
+            </div>
+            <div id="about" role="tabpanel" aria-labelledby="tab-about">
+                <p>
+                    Software developer transitioning to data science with 3+ years of experience and advanced ML
+                    training from Cambridge. Building production-ready forecasting models and local-first desktop
+                    software.
+                </p>
+                <p>Get in touch on <a href="https://linkedin.com/in/agafar" target="_blank" rel="noopener">LinkedIn ↗</a>
+                    or by <a href="mailto:aadamhgafar@gmail.com">email ↗</a>.</p>
             </div>
             <div class="cards" id="projects" role="tabpanel" aria-labelledby="tab-projects"></div>
             <div class="cards" id="education" role="tabpanel" aria-labelledby="tab-education">
