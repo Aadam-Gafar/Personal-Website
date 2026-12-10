@@ -30,7 +30,7 @@
 
   /* space, in rem like every size, so it follows the root size (see type) */
   --gap:   1.25rem;   /* inside cards, between cards */
-  --space: 3.5rem;    /* between sections, under section labels, page sides */
+  --space: 3.5rem;    /* between sections, under section labels; half is the page margin */
 
   /* the headline's size */
   --type: 3.2rem;
@@ -140,18 +140,20 @@ body::before {
 
 /* ── page column ──
    80 columns of text wide (Kode Mono glyphs are .6em), centred; on a
-   narrower screen it fills the width */
+   narrower screen it fills the width. The page margin is half a --space */
 .wrap {
   box-sizing:content-box; max-width:calc(80 * .6em);
-  margin:0 auto; padding: var(--space);
+  margin:0 auto; padding:calc(var(--space) / 2);
   counter-reset:sec;
 }
 
 /* ── header ──
-   just the hero; the content sets the height */
+   just the hero; the content sets the height. It shares the page's edges
+   with everything else and, like a section, leaves --space before the
+   next divider */
 header.masthead {
   container-type:inline-size; /* the portrait fits the column */
-  padding: 0 var(--space);
+  padding-bottom:var(--space);
   animation:boot .24s steps(3,end) both;
 }
 
