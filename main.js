@@ -1,24 +1,19 @@
 // ── config ────────────────────────────────────────────────────────────────────
-// Add a project: { name, description, languages?: [], links?: [{ label, url }] }
-// links[] holds every card link (repos, store URLs, live demos, etc.)
+// Add a project: { name, description, languages?: [], url? }
+// url: where the card's title links (repo, website, demo); the title gets ↗
 
 const PROJECTS = [
     {
         name: 'Weight Forecasting Pipeline',
         description: 'Weight forecasting pipeline for athletes using daily nutrition data. Predicts weight trajectory from MacroFactor exports to support controlled weight cuts for combat sports.',
         languages: ['Jupyter Notebook'],
-        links: [
-            { label: 'github ↗', url: 'https://github.com/Aadam-Gafar/Weight-Forecasting-Pipeline' },
-        ],
+        url: 'https://github.com/Aadam-Gafar/Weight-Forecasting-Pipeline',
     },
     {
         name: 'Mono: a distraction-free video library',
         description: `A desktop app for browsing and watching videos on your computer. Turns your folders into a searchable, streaming-style library without any data leaving your machine.`,
         languages: ['HTML', 'CSS', 'JavaScript', 'Rust'],
-        links: [
-            { label: 'store ↗', url: 'https://apps.microsoft.com/detail/9N6D00VZBLR2?hl=en-us&gl=GB&ocid=pdpshare' },
-            { label: 'website ↗', url: 'https://monoapp.uk' }
-        ],
+        url: 'https://monoapp.uk',
     },
 ];
 
@@ -42,13 +37,6 @@ const MATRIX_GLITCH_SYMBOLS = '@#%&$WM8B';
 const MATRIX_ART_FILE = 'face.txt';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
-
-const link = (href, text, cls) => {
-    const attr = cls ? ` class="${cls}"` : '';
-    return href
-        ? `<a${attr} href="${href}" target="_blank" rel="noopener">${text}</a>`
-        : `<span${attr}>${text}</span>`;
-};
 
 async function fetchMatrixArt(file) {
     const r = await fetch(file, { cache: 'force-cache' });
@@ -139,20 +127,17 @@ function flowInPortrait(rowEls, rows) {
 // ── projects ──────────────────────────────────────────────────────────────────
 
 function buildCard(p) {
-    const titleUrl = p.links?.[0]?.url;
+    const title = p.url
+        ? `<a href="${p.url}" target="_blank" rel="noopener">${p.name} ↗</a>`
+        : p.name;
     const langs = (p.languages || []).map(lang => {
         const dot = LANG_COLORS[lang] ? `<span class="lang-dot" style="background:${LANG_COLORS[lang]}"></span>` : '';
         return `<span class="meta-item">${dot} ${lang}</span>`;
     }).join('');
     return `<article class="card">
-    <div class="card-body">
-      <div class="card-header">
-        <h3>${link(titleUrl, p.name)}</h3>
-        <div class="card-links">${(p.links || []).map(l => link(l.url, l.label, 'button')).join('')}</div>
-      </div>
-      ${p.description ? `<p class="card-desc">${p.description}</p>` : ''}
-      ${langs ? `<div class="card-meta detail">${langs}</div>` : ''}
-    </div>
+    <h3>${title}</h3>
+    ${p.description ? `<p class="card-desc">${p.description}</p>` : ''}
+    ${langs ? `<div class="card-footer meta">${langs}</div>` : ''}
   </article>`;
 }
 
