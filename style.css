@@ -11,11 +11,10 @@
 :root {
   /* surface */
   --bg:          #030705;
-  --bg-raised:   #050b08;
-  --bg-hover:    #07120c;
+  --bg-raised:   #07120c;
 
   /* the grid */
-  --line:        rgba(120,245,175,.12);
+  --line:        rgba(120,245,175,.22);
   --line-strong: rgba(120,245,175,.30);
 
   /* ink */
@@ -189,7 +188,7 @@ html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
 /* ── sections ── */
 section {
   padding:3.5rem 0; border-top:1px solid var(--line);
-  position:relative; counter-increment:sec;
+  counter-increment:sec;
   animation:print-in .4s steps(8,end) both;
 }
 /* the page's bottom space mirrors the masthead's top space */
@@ -201,14 +200,6 @@ section:nth-of-type(3) { animation-delay:.32s }
 section:nth-of-type(4) { animation-delay:.42s }
 section:nth-of-type(5) { animation-delay:.52s }
 section:nth-of-type(6) { animation-delay:.62s }
-/* grid intersection registration marks */
-section::before, section::after {
-  content:'+'; position:absolute; top:0;
-  color:var(--line-strong); font-size:12px; line-height:0;
-  pointer-events:none;
-}
-section::before { left:0;  transform:translate(-50%,0) }
-section::after  { right:0; transform:translate(50%,0) }
 
 .section-head {
   display:flex; justify-content:space-between; align-items:baseline;
@@ -229,18 +220,8 @@ h2::before {
 .card {
   background:var(--bg-raised); border:1px solid var(--line);
   padding:1.5rem 1.5rem 1.4rem; display:flex; flex-direction:column;
-  min-width:0; position:relative;
-  transition:border-color var(--snap), background var(--snap);
+  min-width:0;
 }
-.card:hover { border-color:var(--line-strong); background:var(--bg-hover) }
-/* corner brackets: appear instantly on hover */
-.card::before, .card::after {
-  content:''; position:absolute; width:9px; height:9px; opacity:0;
-  pointer-events:none;
-}
-.card::before { top:-1px; left:-1px; border-top:1px solid var(--green); border-left:1px solid var(--green) }
-.card::after  { bottom:-1px; right:-1px; border-bottom:1px solid var(--green); border-right:1px solid var(--green) }
-.card:hover::before, .card:hover::after { opacity:1 }
 
 .card-desc   { flex:1; margin:.9rem 0 1.4rem }
 .card-footer { display:flex; gap:1.75rem; border-top:1px solid var(--line); padding-top:1rem }
