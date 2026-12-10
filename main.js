@@ -26,6 +26,10 @@ const BOOT_ENTER_DELAY = 1000;     // ms the cursor blinks before enter
 const ART_WAIT = 2000;             // most ms past that the boot waits for the portrait art
 const PROMPT_DROP_DURATION = 400;
 const PROMPT_DROP_EASING = 'steps(8, end)';
+// switching to a shorter tab panel: how the page eases down to its new
+// height. No quicker than the browser's smooth scroll, so the scroll leads
+const PANEL_SHRINK_DURATION = 500;
+const PANEL_SHRINK_EASING = 'ease-in-out';
 // print-ins: rows printed per frame, rows in the scrambled edge, ms per frame.
 // Section text prints a line at a time, at about the portrait's speed on screen
 const PORTRAIT_FLOW = { rowsPerFrame: 4, edgeRows: 6, interval: 24 };
@@ -299,6 +303,8 @@ function initProjects() {
 // motion shows it at once. Returns the open tab, which the boot prints in
 function initTabs() {
     const motion = !prefersReducedMotion();
+    const row = document.querySelector('.tabs');
+    const section = row.closest('section');
 
     const tabs = [...document.querySelectorAll('.tab')].map(button => {
         const panel = document.getElementById(button.getAttribute('aria-controls'));
@@ -313,18 +319,59 @@ function initTabs() {
         tab.panel.hidden = tab !== open;
     });
 
+    // swaps the open panel without the page jumping. A shorter panel
+    // shortens the page, and if that leaves you scrolled past its new end,
+    // the browser pulls the scroll back in: all at once, that's a jump. So
+    // the section holds the height it shows while the panels swap, then
+    // eases down to its new one, and the page slides instead. A taller
+    // panel lengthens the page at once, which moves nothing. Returns how
+    // far the page has still to shrink
+    let shrinking = null;
+    const swapTo = tab => {
+        const from = section.getBoundingClientRect().height;   // mid-shrink, where it's got to
+        section.style.height = `${from}px`;
+        shrinking?.cancel();
+        setOpen(tab);
+        // the height the content sets, measured while the section is held:
+        // down to the panel's bottom, plus the section's bottom padding
+        const to = tab.panel.getBoundingClientRect().bottom - section.getBoundingClientRect().top
+            + parseFloat(getComputedStyle(section).paddingBottom);
+        if (to < from) {
+            shrinking = section.animate(
+                { height: [`${from}px`, `${to}px`] },
+                { duration: PANEL_SHRINK_DURATION, easing: PANEL_SHRINK_EASING }
+            );
+        }
+        section.style.height = '';
+        return Math.max(from - to, 0);
+    };
+
     // switching scrolls the page so the tab row is at the top of the
     // screen: the panel is right below it to read, and the other tabs stay
-    // in reach. A smooth scroll, so you see where you've gone; a jump with
-    // reduced motion
+    // in reach. Below a short panel there isn't a screen of page for that,
+    // so the scroll stops where the page ends. It's aimed by the page's
+    // final height, not the one it shows while it shrinks, so the scroll
+    // and the shrink end in the same place. A smooth scroll, so you see
+    // where you've gone; with reduced motion the panel swaps and the page
+    // jumps there at once
     const switchTo = tab => {
         const open = tabs.find(other => !other.panel.hidden);
         if (tab === open) return;
         open.stop();
-        if (motion) hideContent(tab);
-        setOpen(tab);
-        tab.button.parentElement.scrollIntoView({ block: 'start', behavior: motion ? 'smooth' : 'auto' });
-        if (motion) tab.stop = printContent(tab, () => {});
+        if (!motion) {
+            setOpen(tab);
+            row.scrollIntoView({ block: 'start' });
+            return;
+        }
+        hideContent(tab);
+        const shrink = swapTo(tab);
+        const page = document.documentElement;
+        const top = Math.min(
+            window.scrollY + row.getBoundingClientRect().top - parseFloat(getComputedStyle(row).scrollMarginTop),
+            page.scrollHeight - shrink - page.clientHeight
+        );
+        window.scrollTo({ top, behavior: 'smooth' });
+        tab.stop = printContent(tab, () => {});
     };
 
     tabs.forEach((tab, i) => {
