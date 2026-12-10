@@ -28,6 +28,8 @@ const LANG_COLORS = {
 const BOOT_START_DELAY = 180;
 const BOOT_TYPE_SPEED = 24;
 const BOOT_ENTER_DELAY = 1000;
+const PROMPT_DROP_DURATION = 400;
+const PROMPT_DROP_EASING = 'steps(8, end)';
 const FLOW_INTERVAL = 24;
 const FLOW_ROWS_PER_FRAME = 4;
 const FLOW_EDGE_ROWS = 6;
@@ -153,8 +155,17 @@ function initBootSequence() {
     const root = document.documentElement;
     if (!root.classList.contains('booting')) return;
 
+    // the prompt types in the hero's top-left corner; on reveal the layout
+    // moves it onto the headline, and it animates down from where it was
+    const prompt = document.querySelector('.prompt');
     const reveal = () => {
+        const before = prompt?.getBoundingClientRect().top;
         root.classList.remove('booting');
+        const after = prompt?.getBoundingClientRect().top;
+        prompt?.animate(
+            [{ transform: `translateY(${before - after}px)` }, { transform: 'none' }],
+            { duration: PROMPT_DROP_DURATION, easing: PROMPT_DROP_EASING }
+        );
         decodeText(document.querySelector('h1'));
         window.dispatchEvent(new Event('bootdone'));
     };

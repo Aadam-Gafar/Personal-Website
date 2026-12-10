@@ -137,7 +137,7 @@ body::before {
 }
 
 /* ── header ──
-   prompt row, then the hero centred below it; the content sets the height */
+   just the hero, centred; the content sets the height */
 header.masthead {
   container-type:inline-size; /* the hero sizes from the column width */
   padding:1.5rem 0 3.5rem;
@@ -154,22 +154,20 @@ header.masthead {
 html.booting .cursor { display:inline-block }
 html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
 
-/* hero lockup: portrait and headline share one grid cell, bottoms aligned,
-   so the headline overlaps the portrait's lower part, slightly out of
-   register. Everything derives from --type: two lines at every width, so
-   "BUILDING TOOLS FOR PEOPLE" (~14.4em) has to fit the column */
+/* hero lockup: the portrait and the text block (prompt above headline) share
+   one grid cell, anchored to the bottom, so the text overlaps the portrait's
+   lower part, slightly out of register. Everything derives from --type: two
+   lines at every width, so "BUILDING TOOLS FOR PEOPLE" (~14.4em) has to fit
+   the column */
 .hero {
   --type:min(3.5rem, 100cqi / 15);
-  width:fit-content; margin:3.5rem auto 0;
+  width:fit-content; margin:0 auto;
   display:grid; justify-items:start; align-items:end;
 }
 .hero > * { grid-area:1 / 1 }
 /* the line break is in the markup; trimming below the last baseline puts
    the text right on the portrait's bottom edge */
-.hero h1 {
-  white-space:pre-line; text-box:trim-end alphabetic;
-  animation:boot .18s steps(2,end) both;
-}
+.hero h1 { white-space:pre-line; text-box:trim-end alphabetic }
 
 /* ── sections ── */
 section {
@@ -222,9 +220,15 @@ ul.card-desc { list-style:none; display:flex; flex-direction:column; gap:.45rem 
 /* ── boot sequence ──
    html.booting is set inline in <head> (skipped for reduced-motion / no-JS),
    removed by main.js once the prompt finishes "typing" and hits enter.
-   display:none means the boot animations only start at reveal. */
-html.booting h1,
+   display:none means the sections' animations only start at reveal.
+   During the intro the text block sits at the top of the hero with the
+   headline collapsed, so the prompt types in the top-left corner. On reveal
+   the block drops to the bottom and main.js animates the prompt down onto
+   the headline while decoding it in. The headline keeps its width, so the
+   hero never re-centres and the prompt only moves down. */
 html.booting section { display:none }
+html.booting .hero-text { align-self:start }
+html.booting h1 { visibility:hidden; height:0 }
 
 /* ── motion ── */
 @keyframes boot {
@@ -250,7 +254,6 @@ html.booting section { display:none }
 @media (max-width:640px) {
   .wrap { padding-inline:1.25rem }
   header.masthead { padding:1.25rem 0 2.5rem }
-  .hero { margin-top:2.5rem }
   section { padding:2.5rem 0 }
   section:last-of-type { padding-bottom:1.25rem }
   .section-head { margin-bottom:2rem }
