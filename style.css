@@ -113,8 +113,8 @@ h1,h2,h3,h4,h5,h6,.card-title { text-transform:uppercase }
 
 /* ── header ──
    the masthead is the title screen, 70% of the screen tall: three rows with
-   equal outer tracks, so the hero sits dead centre. Prompt pinned to the top,
-   nav to the bottom */
+   equal outer tracks, so the hero sits dead centre. Prompt pinned to the top;
+   the bottom track stays empty, balancing it */
 header.masthead {
   container-type:inline-size; /* the hero sizes from the column width */
   display:grid; grid-template-rows:1fr auto 1fr; row-gap:2rem;
@@ -123,7 +123,6 @@ header.masthead {
   animation:boot .24s steps(3,end) both;
 }
 .masthead .prompt { align-self:start }
-.masthead .doc-meta { align-self:end }
 
 /* hero lockup: portrait and headline share one grid cell, bottoms aligned,
    so the headline overlaps the portrait's lower part, slightly out of
@@ -158,38 +157,6 @@ h1 {
   letter-spacing:-.025em; line-height:1.12;
   animation:boot .18s steps(2,end) both;
 }
-
-/* section nav — bureaucratic index row */
-.doc-meta {
-  display:grid; grid-template-columns:repeat(4,1fr);
-  border:1px solid var(--line);
-  font-size:10px; letter-spacing:.14em; text-transform:uppercase;
-  counter-reset:navi;
-  background:var(--bg); /* small text never sits on the portrait */
-}
-.doc-meta a {
-  counter-increment:navi;
-  padding:.45rem .5rem;
-  border-right:1px solid var(--line);
-  text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  color:var(--text); text-decoration:none;
-  transition:border-color var(--snap), background var(--snap), color var(--snap);
-  animation:boot .12s steps(2,end) both;
-}
-/* nav cells populate left to right, like fields filling on a form */
-.doc-meta a:nth-child(1) { animation-delay:.06s }
-.doc-meta a:nth-child(2) { animation-delay:.10s }
-.doc-meta a:nth-child(3) { animation-delay:.14s }
-.doc-meta a:nth-child(4) { animation-delay:.18s }
-.doc-meta a::before {
-  content:counter(navi, decimal-leading-zero) ' / ';
-  color:var(--green);
-}
-.doc-meta a:last-child { border-right:0 }
-.doc-meta a:hover {
-  background:var(--green); color:var(--green-ink);
-}
-.doc-meta a:hover::before { color:inherit }
 
 .header-links { display:flex; gap:.5rem; animation:boot .18s steps(2,end) both }
 .header-links a,
@@ -309,7 +276,6 @@ footer {
    removed by main.js once the prompt finishes "typing" and hits enter.
    display:none means the boot animations only start at reveal. */
 html.booting h1,
-html.booting .doc-meta,
 html.booting section,
 html.booting footer { display:none }
 /* keep the links' box in flow so the prompt row height doesn't jump on reveal */
@@ -339,9 +305,6 @@ html.booting .header-links { visibility:hidden }
 @media (max-width:640px) {
   .wrap { padding-inline:1.25rem }
   header.masthead { padding-block:2rem }
-  .doc-meta { grid-template-columns:1fr 1fr }
-  .doc-meta a:nth-child(2n) { border-right:0 }
-  .doc-meta a:nth-child(-n+4) { border-bottom:1px solid var(--line) }
   section { padding:2.5rem 0 }
   .section-head { margin-bottom:2rem }
   .card-body { padding:1.25rem }
