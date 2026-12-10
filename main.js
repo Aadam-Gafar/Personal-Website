@@ -37,8 +37,18 @@ const DECODE_INTERVAL = 16;
 const DECODE_CHARS_PER_FRAME = 2;
 const MATRIX_GLITCH_SYMBOLS = '@#%&$WM8B';
 const MATRIX_ART_FILE = 'face.txt';
+// idle signal noise on the portrait; [min, max] pairs are picked from at random
+const NOISE_IDLE = [2500, 5000];   // ms between bursts
+const NOISE_FRAMES = 4;            // stepped frames per burst
+const NOISE_INTERVAL = 40;         // ms per frame
+const NOISE_BAND = [1, 5];         // rows that slip together
+const NOISE_SLIP = [1, 5];        // columns the band slips by, either way
+const NOISE_RUN = [10, 50];        // columns in a corrupted run
+const NOISE_CORRUPT_CHANCE = .5;   // per row, per frame
 
 // ── helpers ───────────────────────────────────────────────────────────────────
+
+const randInt = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
 
 async function fetchMatrixArt(file) {
     const r = await fetch(file, { cache: 'force-cache' });
@@ -66,7 +76,7 @@ async function initMatrixPortrait() {
         });
         portrait.append(...rowEls);
 
-        const start = () => flowInPortrait(rowEls, rows);
+        const start = () => flowInPortrait(rowEls, rows, () => noisePortrait(portrait, rowEls, rows));
 
         if (document.documentElement.classList.contains('booting')) {
             window.addEventListener('bootdone', start, { once: true });
@@ -97,8 +107,9 @@ const scrambleRow = row => [...row].map(char =>
 
 // reveals the art top-to-bottom: a scrambled leading edge sweeps down,
 // resolving into the final characters row by row. Each frame writes only the
-// rows entering or leaving the edge zone.
-function flowInPortrait(rowEls, rows) {
+// rows entering or leaving the edge zone. done runs once the art is printed;
+// with reduced motion the art appears at once and done never runs.
+function flowInPortrait(rowEls, rows, done) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         rowEls.forEach((el, i) => { el.textContent = rows[i]; });
         return;
@@ -112,7 +123,10 @@ function flowInPortrait(rowEls, rows) {
             rowEls[i].textContent = rows[i];
         }
 
-        if (edge >= rows.length) return;
+        if (edge >= rows.length) {
+            done();
+            return;
+        }
 
         for (let i = edge; i < Math.min(edge + FLOW_EDGE_ROWS, rows.length); i++) {
             rowEls[i].classList.add('matrix-glitch');
@@ -124,6 +138,71 @@ function flowInPortrait(rowEls, rows) {
     };
 
     step();
+}
+
+// moves a row sideways by whole columns (right when positive), keeping its length
+const slipRow = (row, cols) => cols > 0
+    ? ' '.repeat(cols) + row.slice(0, -cols)
+    : row.slice(-cols) + ' '.repeat(-cols);
+
+// scrambles one run of a row's characters, like a corrupted packet
+function corruptRow(row) {
+    const length = randInt(NOISE_RUN);
+    const start = randInt([0, Math.max(row.length - length, 0)]);
+    return row.slice(0, start) + scrambleRow(row.slice(start, start + length)) + row.slice(start + length);
+}
+
+// idle signal noise once the art is printed: every few seconds a band of rows
+// slips sideways by whole columns and some of its rows corrupt, for a few
+// stepped frames, then it snaps back. Bursts stay in the rows above the hero
+// text so the headline never sits on moving art, and skip while the tab is
+// hidden or the portrait is off screen.
+function noisePortrait(portrait, rowEls, rows) {
+    const text = document.querySelector('.hero-text');
+    let onScreen = true;
+    new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; }).observe(portrait);
+
+    const burst = () => {
+        const rowHeight = rowEls[0].getBoundingClientRect().height;
+        const clear = text
+            ? Math.floor((text.getBoundingClientRect().top - portrait.getBoundingClientRect().top) / rowHeight)
+            : rows.length;
+        const size = randInt(NOISE_BAND);
+        if (clear < size) {
+            schedule();
+            return;
+        }
+
+        const first = randInt([0, Math.min(clear, rows.length) - size]);
+        const band = rowEls.slice(first, first + size);
+        let frame = 0;
+
+        const step = () => {
+            if (frame === NOISE_FRAMES) {
+                band.forEach((el, i) => { el.textContent = rows[first + i]; });
+                schedule();
+                return;
+            }
+
+            const slip = randInt(NOISE_SLIP) * (Math.random() < .5 ? -1 : 1);
+            band.forEach((el, i) => {
+                const row = rows[first + i];
+                el.textContent = slipRow(Math.random() < NOISE_CORRUPT_CHANCE ? corruptRow(row) : row, slip);
+            });
+
+            frame += 1;
+            window.setTimeout(step, NOISE_INTERVAL);
+        };
+
+        step();
+    };
+
+    const schedule = () => window.setTimeout(
+        () => (document.hidden || !onScreen ? schedule() : burst()),
+        randInt(NOISE_IDLE)
+    );
+
+    schedule();
 }
 
 // ── projects ──────────────────────────────────────────────────────────────────
