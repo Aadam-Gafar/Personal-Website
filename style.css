@@ -4,6 +4,7 @@
    geometry:   1px rules, hard corners, deliberate negative space
    motion:     instant, stepped, calculated — no slow fades
    type:       Kode Mono · five text styles, all defined under "type"
+   portrait:   Geist Mono
    ════════════════════════════════════════════════════════════════════ */
 
 *,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
@@ -24,7 +25,8 @@
   --green:       #3df08f;
   --green-ink:   #02130a;   /* text on green */
 
-  --mono: 'Kode Mono', ui-monospace, monospace;
+  --mono:  'Kode Mono', ui-monospace, monospace;
+  --ascii: 'Geist Mono', ui-monospace, monospace;   /* the portrait */
 
   /* space, in rem like every size, so it follows the root size (see type) */
   --gap:   1.25rem;   /* inside the frame and cards, between cards */
@@ -107,7 +109,7 @@ body::before {
 /* ── matrix portrait ──
    half of the hero lockup (see .hero): 10× the headline's size wide, or the
    column's width when that's narrower, centred in the column. The cell size
-   follows from the art's column count (--cols, set by main.js); Kode Mono
+   follows from the art's column count (--cols, set by main.js); Geist Mono
    glyphs are .6em wide, so the width in ch is exact */
 #matrix-portrait {
   --ascii-cell: calc(min(var(--type) * 10, 100cqi) / (var(--cols) * .6));
@@ -115,7 +117,7 @@ body::before {
   width:calc(var(--cols) * 1ch);
   margin-inline:auto;
   user-select:none;
-  font-family:var(--mono);
+  font-family:var(--ascii);
   font-size:var(--ascii-cell);
   line-height:var(--ascii-row);
   letter-spacing:0;
