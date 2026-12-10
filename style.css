@@ -138,16 +138,12 @@ body::before {
   text-shadow:0 0 8px rgba(61,240,143,.4), 0 0 24px rgba(61,240,143,.2);
 }
 
-/* ── page frame ──
-   a terminal window 80 columns wide (Kode Mono glyphs are .6em). On a
-   screen narrower than that, the window is maximised: the screen edge
-   is the frame */
+/* ── page column ──
+   80 columns of text wide (Kode Mono glyphs are .6em), centred; on a
+   narrower screen it fills the width */
 .wrap {
   box-sizing:content-box; max-width:calc(80 * .6em);
   margin:0 auto; padding:0 var(--gap);
-  border-left:1px solid var(--line);
-  border-right:1px solid var(--line);
-  min-height:100vh;
   counter-reset:sec;
 }
 
