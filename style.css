@@ -216,8 +216,8 @@ section:last-of-type { padding-bottom:0 }
 
 /* ── cards ──
    one entry per card, for projects, education and experience:
-   title (a link with ↗ when the entry has one), description (paragraph
-   or list), metadata row (place and dates, or tech stack). The tab row
+   title (a link with ↗ when the entry has one), a one-paragraph
+   description, metadata row (place and dates, or tech stack). The tab row
    and each card are blocks of the page like the hero and the about text,
    so they're --space apart, like the rest of the page's blocks */
 .cards { display:grid; grid-template-columns:1fr; gap:var(--space); padding-top:var(--space) }
@@ -230,11 +230,6 @@ section:last-of-type { padding-bottom:0 }
 
 .card-desc   { margin:.9rem 0 1.4rem }
 .card-footer { display:flex; flex-wrap:wrap; column-gap:var(--gap); border-top:1px solid var(--line); padding-top:1rem }
-
-/* list descriptions: dash bullets, like log lines */
-ul.card-desc { list-style:none; display:flex; flex-direction:column; gap:.45rem }
-.card-desc li { padding-left:1.2rem; position:relative }
-.card-desc li::before { content:'—'; position:absolute; left:0; color:var(--line-strong) }
 
 /* ── boot sequence ──
    html.booting is set inline in <head> (skipped for reduced-motion / no-JS),
