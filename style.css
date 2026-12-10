@@ -198,9 +198,9 @@ header.masthead {
 :is([data-boot="waiting"], [data-boot="typing"]) .cursor { display:inline-block }
 :is([data-boot="waiting"], [data-boot="typing"]) .cursor:not(.typing) { animation:blink .5s steps(1) infinite }
 
-/* hero lockup: the portrait and the text block (prompt, headline, tab
-   buttons) share one grid cell, anchored to the bottom, so the text
-   overlaps the portrait, slightly out of register. The portrait runs down
+/* hero lockup: the portrait and the text block (prompt above headline)
+   share one grid cell, anchored to the bottom, so the text overlaps the
+   portrait, slightly out of register. The portrait runs down
    to the section divider; the text stops --space above it, like a
    section's content. The text starts on the page's left edge like all
    other text. The cell is the column's width, however wide the portrait,
@@ -211,40 +211,39 @@ header.masthead {
 }
 .hero > * { grid-area:1 / 1 }
 /* the text is the top layer. The portrait's layout containment makes it
-   a layer of its own, which would otherwise paint over the text and take
-   the pointer from the tab buttons. Its width is the column the buttons
-   lay out in (see "tabs") */
-.hero-text { z-index:1; margin-bottom:var(--space); container-type:inline-size }
+   a layer of its own, which would otherwise paint over the text */
+.hero-text { z-index:1; margin-bottom:var(--space) }
 /* balanced wrapping keeps the lines even; trimming below the last baseline
    puts the space under the text, not under its line box */
 .hero h1 { text-wrap:balance; text-box:trim-end alphabetic }
 
 /* ── section ──
-   the tab panels, below the hero. The divider is static: it appears with
-   the section, when the boot glitches the tab buttons in and prints the
-   open panel in (main.js). The page's own padding (.wrap) is the space
-   below the last card */
-section { padding-top:var(--space); border-top:1px solid var(--line-strong) }
+   the tabs and their panels, below the hero. The divider is static: it
+   appears with the section, when the boot glitches the tab buttons in and
+   prints the open panel in (main.js). The page's own padding (.wrap) is
+   the space below the last card. Its width is the column the tab buttons
+   lay out in (see "tabs") */
+section { padding-top:var(--space); border-top:1px solid var(--line-strong); container-type:inline-size }
 
 /* ── tabs ──
    about, projects, education and experience: text-mode buttons,
-   "[projects]", drawn with bracket characters rather than a box, under
-   the headline, with one panel for each below the hero. One panel is
+   "[projects]", drawn with bracket characters rather than a box, at the
+   top of the section, with the open tab's panel below them. One panel is
    always open, about to start; the tabs switch between them (main.js).
    The open tab, and any tab under the pointer or keyboard focus, is in
    reverse video, like a selected menu item.
-   The buttons are lines of the hero's text block, so their rows stack
-   straight under the headline like the prompt sits on it, with no space
-   between. They sit in a grid on the text's left edge, every button as
-   wide as the widest label, the label centred: four across while they fit
-   the column, then two by two, then one per line. The breakpoints are the
-   widest label, [experience], 12 characters, per column, plus the --gap
-   between columns */
+   The tab row is a block of the page like the hero and each card, so the
+   panel is --space below it. Its rows are lines of text, stacked with no
+   space between. The buttons sit in a grid on the page's left edge, every
+   button as wide as the widest label, the label centred: four across
+   while they fit the column, then two by two, then one per line. The
+   breakpoints are the widest label, [experience], 12 characters, per
+   column, plus the --gap between columns */
 /* switching tabs scrolls the row to the top of the screen (main.js); it
    stops a page margin short of the edge, like the top of the page */
 .tabs {
   display:grid; grid-template-columns:repeat(4, 1fr); width:fit-content;
-  column-gap:var(--gap);
+  column-gap:var(--gap); margin-bottom:var(--space);
   scroll-margin-top:calc(var(--space) / 2);
 }
 @container (width < calc(48ch + 3.75rem)) { .tabs { grid-template-columns:repeat(2, 1fr) } }
@@ -290,10 +289,9 @@ section { padding-top:var(--space); border-top:1px solid var(--line-strong) }
 /* the prompt types from an empty line, so its text takes no room until then */
 [data-boot] .prompt > [data-step] { display:none }
 /* before enter there's only the prompt line, in the hero's top-left corner:
-   headline collapsed, no tab buttons, no section. At enter the text block
-   drops to the bottom and main.js animates the prompt down onto the
-   headline */
-:is([data-boot="waiting"], [data-boot="typing"]) :is(section, .tabs) { display:none }
+   headline collapsed, no section. At enter the text block drops to the
+   bottom and main.js animates the prompt down onto the headline */
+:is([data-boot="waiting"], [data-boot="typing"]) section { display:none }
 :is([data-boot="waiting"], [data-boot="typing"]) .hero-text { align-self:start }
 :is([data-boot="waiting"], [data-boot="typing"]) h1 { height:0 }
 

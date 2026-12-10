@@ -295,9 +295,8 @@ function initProjects() {
 
 // ── tabs ──────────────────────────────────────────────────────────────────────
 
-// The tab buttons sit in the hero, under the headline; their panels are
-// in the section below it. One panel is always open, the first tab's
-// (about) to start: a tab switches to its panel, and the open tab does
+// The tab buttons head the section below the hero, above their panels.
+// One panel is always open, the first tab's (about) to start: a tab switches to its panel, and the open tab does
 // nothing. The arrow keys move between the tabs, as in any tab list; only
 // the open tab is in the tab order. Panels are hidden here rather than in
 // the HTML, so without JS all of them show. Switching prints the new panel
@@ -473,7 +472,7 @@ function printContent(content, done) {
 // The page comes up like a terminal, one step after another: the cursor
 // blinks while the fonts load, the prompt types, "enter" drops it onto the
 // headline as that decodes in, the portrait prints, then the tab buttons
-// glitch in under the headline as the open panel prints below the hero.
+// glitch in below the hero as the open panel prints under them.
 //
 // The boot owns the page through data-boot on <html>, set inline in <head>
 // (see "boot" in style.css). Each animated element is marked data-step in
@@ -515,8 +514,7 @@ async function boot(openTab, art) {
         // can stop it
         const tabs = document.querySelector('.tabs');
         hideContent(openTab);
-        startStep(tabs);
-        startStep(openTab.panel.closest('section'));
+        startStep(tabs.closest('section'));
         tabs.querySelectorAll('.tab').forEach(button => decodeText(button));
         openTab.stop = printContent(openTab, () => {});
     } catch (error) {
