@@ -203,7 +203,7 @@ section:last-of-type { padding-bottom:0 }
    one panel of cards for each below the row. One panel is open at a time
    (main.js). The open tab, and any tab under the pointer or keyboard
    focus, is in reverse video, like a selected menu item */
-/* opening a tab jumps the row to the top of the screen (main.js); it stops
+/* opening a tab scrolls the row to the top of the screen (main.js); it stops
    a page margin short of the edge, like the top of the page */
 .tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--gap); scroll-margin-top:calc(var(--space) / 2) }
 .tab {

@@ -267,7 +267,7 @@ function initProjects() {
 // decoding from scrambled characters like the headline. Each step waits
 // for the one before and for its element to scroll into view; one already
 // scrolled past appears at once. A tab button shows its panel below the
-// row, jumps the row to the top of the screen and prints the panel in, each
+// row, scrolls the row to the top of the screen and prints the panel in, each
 // card's box printing down with its text. One panel is open at a time; the
 // open tab's button closes it.
 
@@ -335,14 +335,15 @@ function initTabs() {
         tab.panel.hidden = true;
     };
 
-    // opening a panel jumps the page so the tab row is at the top of the
+    // opening a panel scrolls the page so the tab row is at the top of the
     // screen: the panel is right below it to read, and the other tabs stay
-    // in reach. A jump, not a smooth scroll, like the rest of the page's motion
+    // in reach. A smooth scroll, so you see where you've gone; a jump with
+    // reduced motion
     const open = tab => {
         tab.button.setAttribute('aria-expanded', 'true');
         if (motion) hideContent(tab);
         tab.panel.hidden = false;
-        tab.button.parentElement.scrollIntoView({ block: 'start' });
+        tab.button.parentElement.scrollIntoView({ block: 'start', behavior: motion ? 'smooth' : 'auto' });
         if (motion) tab.stop = printContent(tab, () => {});
     };
 
