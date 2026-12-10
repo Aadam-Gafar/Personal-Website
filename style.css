@@ -191,8 +191,9 @@ html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
 .hero h1 { text-wrap:balance; text-box:trim-end alphabetic }
 
 /* ── sections ──
-   about, then the tabs; dividers are static. main.js prints the about
-   text in and glitches the tab buttons in */
+   about, then the tabs; dividers are static. As part of the boot, main.js
+   prints the about text in, glitches the tab buttons in and prints the
+   open panel in */
 section { padding:var(--space) 0; border-top:1px solid var(--line-strong) }
 /* the page's own padding (.wrap) is the space below the last card */
 section:last-of-type { padding-bottom:0 }
@@ -200,17 +201,18 @@ section:last-of-type { padding-bottom:0 }
 /* ── tabs ──
    projects, education and experience: a centred row of text-mode buttons,
    "[ projects ]", drawn with bracket characters rather than a box, and
-   one panel of cards for each below the row. One panel is open at a time
-   (main.js). The open tab, and any tab under the pointer or keyboard
-   focus, is in reverse video, like a selected menu item */
-/* opening a tab scrolls the row to the top of the screen (main.js); it stops
-   a page margin short of the edge, like the top of the page */
+   one panel of cards for each below the row. One panel is always open,
+   projects to start; the tabs switch between them (main.js). The open
+   tab, and any tab under the pointer or keyboard focus, is in reverse
+   video, like a selected menu item */
+/* switching tabs scrolls the row to the top of the screen (main.js); it
+   stops a page margin short of the edge, like the top of the page */
 .tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--gap); scroll-margin-top:calc(var(--space) / 2) }
 .tab {
   padding:0; border:0; background:none; cursor:pointer;
   transition:background var(--snap), color var(--snap);
 }
-.tab:hover, .tab:focus-visible, .tab[aria-expanded="true"] { background:var(--green); color:var(--green-ink) }
+.tab:hover, .tab:focus-visible, .tab[aria-selected="true"] { background:var(--green); color:var(--green-ink) }
 
 /* ── cards ──
    one entry per card, for projects, education and experience:

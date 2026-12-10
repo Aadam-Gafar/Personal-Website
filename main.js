@@ -262,62 +262,41 @@ function initProjects() {
 }
 
 // ── about and tabs ────────────────────────────────────────────────────────────
-// After the hero the page keeps printing like a terminal: the about text
-// prints in like the portrait, then the tab buttons glitch in together,
-// decoding from scrambled characters like the headline. Each step waits
-// for the one before and for its element to scroll into view; one already
-// scrolled past appears at once. A tab button shows its panel below the
-// row, scrolls the row to the top of the screen and prints the panel in, each
-// card's box printing down with its text. One panel is open at a time; the
-// open tab's button closes it.
+// The boot carries on past the hero, printing the whole page like a
+// terminal, without waiting for you to scroll: once the portrait is done
+// the about text prints in like it, then the tab buttons glitch in
+// together, decoding from scrambled characters like the headline, as the
+// open tab's panel (projects) prints in below them, each card's box
+// printing down with its text. Switching tabs prints the new panel in the
+// same way.
 
 // the text and cards of an element, ready to print in
 const printable = el => ({ cells: splitWords(el), cards: [...el.querySelectorAll('.card')] });
 
-function initIntro() {
+function initIntro(openTab) {
     if (prefersReducedMotion()) return;
 
-    const about = document.getElementById('about');
-    const aboutText = printable(about);
+    const aboutText = printable(document.getElementById('about'));
     hideContent(aboutText);
     const row = document.querySelector('.tabs');
     row.classList.add('unprinted');
+    hideContent(openTab);
 
-    const steps = [
-        {
-            el: about.firstElementChild,
-            print: done => printContent(aboutText, done),
-            show: () => showContent(aboutText),
-        },
-        {
-            el: row,
-            print: done => {
-                row.classList.remove('unprinted');
-                row.querySelectorAll('.tab').forEach(button => decodeText(button));
-                done();
-            },
-            show: () => row.classList.remove('unprinted'),
-        },
-    ];
-
-    const next = i => {
-        if (i === steps.length) return;
-        const step = steps[i];
-        whenReached(step.el, () => {
-            if (step.el.getBoundingClientRect().bottom < 0) {
-                step.show();
-                next(i + 1);
-            } else {
-                step.print(() => next(i + 1));
-            }
-        });
-    };
-
-    window.addEventListener('portraitdone', () => next(0), { once: true });
+    // the tabs can't be clicked until they appear, and the panel starts
+    // printing as they do, so its stop is ready for any switch
+    window.addEventListener('portraitdone', () => printContent(aboutText, () => {
+        row.classList.remove('unprinted');
+        row.querySelectorAll('.tab').forEach(button => decodeText(button));
+        openTab.stop = printContent(openTab, () => {});
+    }), { once: true });
 }
 
-// panels are hidden here rather than in the HTML, so without JS all of
-// them show. With reduced motion a panel appears without its print-in
+// One panel is always open, the first tab's (projects) to start: a tab
+// switches to its panel, and the open tab does nothing. The arrow keys
+// move between the tabs, as in any tab list; only the open tab is in the
+// tab order. Panels are hidden here rather than in the HTML, so without JS
+// all of them show. With reduced motion a panel appears without its
+// print-in. Returns the open tab, which the intro prints in
 function initTabs() {
     const motion = !prefersReducedMotion();
 
@@ -325,33 +304,42 @@ function initTabs() {
         const panel = document.getElementById(button.getAttribute('aria-controls'));
         const tab = { button, panel, stop: () => {} };
         if (motion) Object.assign(tab, printable(panel));
-        panel.hidden = true;
         return tab;
     });
 
-    const close = tab => {
-        tab.stop();
-        tab.button.setAttribute('aria-expanded', 'false');
-        tab.panel.hidden = true;
-    };
+    const setOpen = open => tabs.forEach(tab => {
+        tab.button.setAttribute('aria-selected', tab === open);
+        tab.button.tabIndex = tab === open ? 0 : -1;
+        tab.panel.hidden = tab !== open;
+    });
 
-    // opening a panel scrolls the page so the tab row is at the top of the
+    // switching scrolls the page so the tab row is at the top of the
     // screen: the panel is right below it to read, and the other tabs stay
     // in reach. A smooth scroll, so you see where you've gone; a jump with
     // reduced motion
-    const open = tab => {
-        tab.button.setAttribute('aria-expanded', 'true');
+    const switchTo = tab => {
+        const open = tabs.find(other => !other.panel.hidden);
+        if (tab === open) return;
+        open.stop();
         if (motion) hideContent(tab);
-        tab.panel.hidden = false;
+        setOpen(tab);
         tab.button.parentElement.scrollIntoView({ block: 'start', behavior: motion ? 'smooth' : 'auto' });
         if (motion) tab.stop = printContent(tab, () => {});
     };
 
-    tabs.forEach(tab => tab.button.addEventListener('click', () => {
-        const wasOpen = !tab.panel.hidden;
-        tabs.filter(other => !other.panel.hidden).forEach(close);
-        if (!wasOpen) open(tab);
-    }));
+    tabs.forEach((tab, i) => {
+        tab.button.addEventListener('click', () => switchTo(tab));
+        tab.button.addEventListener('keydown', e => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (!step) return;
+            const next = tabs[(i + step + tabs.length) % tabs.length];
+            next.button.focus();
+            switchTo(next);
+        });
+    });
+
+    setOpen(tabs[0]);
+    return tabs[0];
 }
 
 
@@ -387,14 +375,6 @@ function hideContent({ cells, cards }) {
     cards.forEach(card => { card.style.clipPath = 'inset(0 0 100% 0)'; });
 }
 
-function showContent({ cells, cards }) {
-    cells.forEach(([word, text]) => {
-        word.removeAttribute('class');
-        word.textContent = text;
-    });
-    cards.forEach(card => { card.style.clipPath = ''; });
-}
-
 // groups word cells into print-in rows: one row per line on the page
 function linesOf(cells) {
     const lines = [];
@@ -408,19 +388,6 @@ function linesOf(cells) {
         lines.at(-1).push(cell);
     }
     return lines;
-}
-
-// calls go once the element is fully in view, or scrolled past
-function whenReached(el, go) {
-    const check = () => {
-        if (el.getBoundingClientRect().bottom > window.innerHeight) return;
-        window.removeEventListener('scroll', check);
-        window.removeEventListener('resize', check);
-        go();
-    };
-    window.addEventListener('scroll', check, { passive: true });
-    window.addEventListener('resize', check);
-    check();
 }
 
 // how much of a line's card to keep clipped off below that line: none for
@@ -516,7 +483,6 @@ function decodeText(el) {
 
 // the intro listens for portraitdone, so it's set up before the portrait
 initProjects();
-initTabs();
-initIntro();
+initIntro(initTabs());
 initBootSequence();
 initMatrixPortrait();
