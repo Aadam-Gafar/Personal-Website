@@ -98,7 +98,7 @@ h1 {
 }
 /* the terminal's own lines: body text in green. The hero's "> aadam
    gafar" sits on the headline; the tab buttons are text-mode buttons,
-   "[ projects ]". Buttons don't inherit type by default, so they're set
+   "[projects]". Buttons don't inherit type by default, so they're set
    to body text */
 .prompt, .tab { color:var(--green) }
 button { font:inherit }
@@ -222,7 +222,7 @@ section:last-of-type { padding-bottom:0 }
 
 /* ── tabs ──
    projects, education and experience: a centred row of text-mode buttons,
-   "[ projects ]", drawn with bracket characters rather than a box, and
+   "[projects]", drawn with bracket characters rather than a box, and
    one panel of cards for each below the row. One panel is always open,
    projects to start; the tabs switch between them (main.js). The open
    tab, and any tab under the pointer or keyboard focus, is in reverse
