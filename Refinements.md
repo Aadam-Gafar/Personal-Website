@@ -8,18 +8,28 @@ An aesthetic pass over aadamgafar.com, done on 2026-12-09. The site was rendered
 
 Every fix has to respect the site's standing rules: the terminal aesthetic, Geist Mono for all text, and every heading in uppercase.
 
+## Principles
+
+Agreed while working on fail 1. Fixes should follow from these, not from tuning values.
+
+1. **Reading text never sits on the face.** Body text, labels and other small text always sit on the plain background. Only the headline, which is large and bright, may cross the face.
+2. **Output appears in order, and scrolls with the page.** Nothing is pinned to the screen.
+3. **Space is divided by rules and panes.** The masthead is the only place with a back layer, and only the face lives there.
+
+The first principle started as "nothing ever sits behind text". It was narrowed because the actual failure was reading text, and large display type stays readable over the face.
+
 ## Fails
 
 Ordered by impact.
 
 | # | Fail | Status |
 |---|------|--------|
-| 1 | The portrait competes with body text | Open |
+| 1 | The portrait competes with body text | Done |
 | 2 | Lines are too long | Open |
 | 3 | Grid lines don't meet | Open |
 | 4 | Social preview image is out of date | Open |
 | 5 | Section labels sit closer to the rule above than to their content | Open |
-| 6 | Project cards break the portrait | Open |
+| 6 | Project cards break the portrait | Done (by 1) |
 | 7 | Off-palette colours | Open |
 | 8 | Mobile nav has a double bottom border | Open |
 
@@ -37,7 +47,32 @@ The glitch characters are drawn at 65%, only a little brighter than the 50% base
 | 35% | 3.3:1 | 5.7:1 |
 | 30% | 3.9:1 | 6.1:1 |
 
-**Fix:** to be decided.
+**Root cause:** the portrait had no place of its own. Fixed behind the text column, it was doing two jobs that pull against each other: a feature (bright, animated) and a background (behind all the content). Any opacity value is a compromise between the two. It was also the one non-terminal idea on the page: a terminal has no see-through layers.
+
+**Fix (done):** the masthead is now a title screen, 70% of the screen tall, with the prompt at the top and the nav at the bottom. A hero lockup of the face and the headline sits between them.
+
+- The lockup is centred in the masthead. The face is ten times the headline's type size wide, and shifted right of the headline's left edge by a quarter of its width. The headline's last baseline sits on the face's bottom edge, so the text overlaps the lower part of the face, slightly out of register.
+- The headline is two lines at every width. Its size follows the column (36px at most), so on phones the whole lockup is the desktop one scaled down. It's smaller than before, so the lockup stays compact. The face is drawn solid, with no fade.
+- The lockup has the same proportions on desktop and mobile.
+- The headline stays readable over the face: 4.3:1 over a portrait character, above the 3:1 bar for large text. Small text never sits on the face.
+- The nav and the GitHub/LinkedIn buttons have solid backgrounds as a safeguard, because small text over a portrait character is only 2.1:1.
+- The blank rows and columns around the drawing are trimmed when it loads, so it sits flush with the column's right edge. face.txt itself is unchanged.
+- The face scrolls away with the page. The fade at its bottom and the ongoing flicker were removed; it prints in once on load and then stays still.
+- On load, the face prints top to bottom while the headline decodes.
+- About starts near the bottom of the first screen.
+
+The lockup was checked at desktop (1440×900) and mobile (390×844). An earlier layout, with the face beside the headline, had a full multi-size check.
+
+**Options considered:**
+- Local tweaks, set aside in favour of a structural fix:
+  - dimming the face to 30–35%;
+  - a dark halo around text.
+- Other structural options:
+  - a split pane with the face on the left;
+  - the face beside the headline in a normal-height masthead (this became the fix once the masthead filled the screen);
+  - the face only on the intro screen;
+  - the face above About;
+  - a masthead at 75% of the screen, with the headline over the face.
 
 ### 2. Lines are too long
 
@@ -77,7 +112,7 @@ In Education and Experience, the gap is 57px from the rule to the label and 76px
 
 The cards have a solid background, but every other section is see-through. The portrait disappears behind the cards, and a strip of face shows through the 24px gap between them, which looks like a rendering glitch.
 
-**Fix direction:** either make the cards see-through like the rest of the page, or stack them with a shared border and no gap, like the nav grid.
+**Fixed by fail 1:** the face no longer sits behind the cards, so nothing shows through the gap between them. The cards keep their solid background.
 
 ### 7. Off-palette colours
 
@@ -117,6 +152,6 @@ The GitHub language dots (orange, purple, yellow, salmon) are the only non-green
 - **Timeline.** Square green markers and dim dash bullets make it read like a log.
 - **Frame.** The vertical lines down each side give the page its "sheet" feel.
 - **Type rules.** Both are kept everywhere: Geist Mono for all text and every heading in uppercase.
-- **Portrait.** As a concept, with its top-to-bottom reveal, it's the site's signature. It should stay, just fainter (fail 1).
+- **Portrait.** As a concept, with its top-to-bottom reveal, it's the site's signature. It stays, now on the title screen (fail 1).
 - **Mobile.** There's no sideways scrolling at 390px, everything stacks cleanly, and reduced-motion settings are respected.
 - **Footer and details.** "HTML · CSS · JS — NOTHING ELSE" has a good voice. Text selection, focus outlines and the scrollbar are styled to match.

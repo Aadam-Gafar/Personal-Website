@@ -16,7 +16,7 @@ My personal website and online CV to introduce who I am, the work I've done, and
 The site has a retro, terminal-style look.
 
 - When the page loads, the heading types itself out as if someone were tapping it in, then the rest of the page appears.
-- In the background there's a portrait of me drawn out of text characters. It fades in from the top and quietly flickers as you browse.
+- The first screen is a title card with a portrait of me drawn out of text characters. It prints in from the top when the page loads.
 - The headline scrambles and then "decodes" into place.
 
 If you prefer less movement, the site respects your device's "reduce motion" setting and skips the animations.

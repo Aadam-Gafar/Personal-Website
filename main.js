@@ -38,23 +38,11 @@ const FLOW_ROWS_PER_FRAME = 4;
 const FLOW_EDGE_ROWS = 6;
 const DECODE_INTERVAL = 16;
 const DECODE_CHARS_PER_FRAME = 2;
-const PORTRAIT_MAX_VW = .92;
-const PORTRAIT_MAX_VH = .7;
 const MATRIX_GLITCH_SYMBOLS = '@#%&$WM8B';
-const MATRIX_GLITCH_COUNT = 10;
-const MATRIX_GLITCH_LENGTH = 500;
-const MATRIX_GLITCH_INTERVAL = 100;
 const MATRIX_ART_FILE = 'face.txt';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
-const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-}[char]));
 const link = (cls, href, text) => href
     ? `<a class="${cls}" href="${href}" target="_blank" rel="noopener">${text}</a>`
     : `<span class="${cls}">${text}</span>`;
@@ -64,28 +52,28 @@ async function fetchMatrixArt(file) {
     return r.ok ? (await r.text()).replace(/\r\n?/g, '\n') : '';
 }
 
-// The portrait is ~36k characters. It renders as one element per row so
-// every animation frame touches only the few affected rows (~256 chars)
-// instead of re-parsing the whole artwork into DOM.
+// The portrait is ~28k characters. It renders as one element per row so
+// every animation frame touches only the few affected rows instead of
+// re-parsing the whole artwork into DOM. CSS does all the sizing from the
+// column count (see #matrix-portrait); rows start blank and keep their
+// height, so the layout is final before the print-in starts.
 async function initMatrixPortrait() {
     const portrait = document.getElementById('matrix-portrait');
     if (!portrait) return;
 
     try {
-        const art = await fetchMatrixArt(MATRIX_ART_FILE);
-        if (!art) return;
+        const rows = cropToInk((await fetchMatrixArt(MATRIX_ART_FILE)).split('\n'));
+        if (!rows.length) return;
 
-        const rows = art.split('\n');
-        const rowEls = rows.map(row => {
+        portrait.style.setProperty('--cols', Math.max(...rows.map(row => row.length)));
+        const rowEls = rows.map(() => {
             const el = document.createElement('span');
             el.className = 'ascii-row';
-            el.textContent = row;
             return el;
         });
+        portrait.append(...rowEls);
 
-        await initPortraitScale(portrait, rowEls);
-
-        const start = () => flowInPortrait(rowEls, rows, () => initMatrixGlitch(rowEls, rows));
+        const start = () => flowInPortrait(rowEls, rows);
 
         if (document.documentElement.classList.contains('booting')) {
             window.addEventListener('bootdone', start, { once: true });
@@ -97,45 +85,15 @@ async function initMatrixPortrait() {
     }
 }
 
-// measures the art at its fixed cell size, then fits it to the viewport with
-// a uniform scale — aspect ratio stays exact at every screen size
-async function initPortraitScale(portrait, rowEls) {
-    await document.fonts.ready; // fallback-font metrics would skew the measurement
-
-    const frag = document.createDocumentFragment();
-    rowEls.forEach(el => frag.appendChild(el));
-
-    portrait.style.visibility = 'hidden';
-    portrait.appendChild(frag);
-    const naturalWidth = portrait.offsetWidth;
-    const naturalHeight = portrait.offsetHeight;
-    rowEls.forEach(el => { el.textContent = ''; }); // blank until the flow-in
-    portrait.style.visibility = '';
-
-    if (!naturalWidth || !naturalHeight) return;
-
-    // lock the measured size: layout stays fixed while rows fill in,
-    // so the centring never shifts and content edits stay cheap
-    portrait.style.width = `${naturalWidth}px`;
-    portrait.style.height = `${naturalHeight}px`;
-
-    const fit = () => {
-        const scale = Math.min(
-            (window.innerWidth * PORTRAIT_MAX_VW) / naturalWidth,
-            (window.innerHeight * PORTRAIT_MAX_VH) / naturalHeight,
-        );
-        portrait.style.setProperty('--portrait-scale', scale.toFixed(4));
-    };
-
-    // transform-only update, throttled to one per rendered frame
-    let scheduled = 0;
-    const onResize = () => {
-        if (scheduled) return;
-        scheduled = requestAnimationFrame(() => { scheduled = 0; fit(); });
-    };
-
-    fit();
-    window.addEventListener('resize', onResize);
+// trims the blank rows and columns around the art, so its box is the drawing itself
+function cropToInk(rows) {
+    const inked = rows.map(row => /\S/.test(row));
+    const first = inked.indexOf(true);
+    if (first < 0) return [];
+    const body = rows.slice(first, inked.lastIndexOf(true) + 1);
+    const left = Math.min(...body.filter(row => /\S/.test(row)).map(row => row.search(/\S/)));
+    const right = Math.max(...body.map(row => row.trimEnd().length));
+    return body.map(row => row.slice(left, right));
 }
 
 const scrambleRow = row => [...row].map(char =>
@@ -147,10 +105,9 @@ const scrambleRow = row => [...row].map(char =>
 // reveals the art top-to-bottom: a scrambled leading edge sweeps down,
 // resolving into the final characters row by row. Each frame writes only the
 // rows entering or leaving the edge zone.
-function flowInPortrait(rowEls, rows, done) {
+function flowInPortrait(rowEls, rows) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         rowEls.forEach((el, i) => { el.textContent = rows[i]; });
-        done();
         return;
     }
 
@@ -162,10 +119,7 @@ function flowInPortrait(rowEls, rows, done) {
             rowEls[i].textContent = rows[i];
         }
 
-        if (edge >= rows.length) {
-            done();
-            return;
-        }
+        if (edge >= rows.length) return;
 
         for (let i = edge; i < Math.min(edge + FLOW_EDGE_ROWS, rows.length); i++) {
             rowEls[i].classList.add('matrix-glitch');
@@ -177,50 +131,6 @@ function flowInPortrait(rowEls, rows, done) {
     };
 
     step();
-}
-
-function initMatrixGlitch(rowEls, rows) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    // every glitchable [row, col] position, computed once
-    const positions = [];
-    rows.forEach((row, r) => {
-        for (let c = 0; c < row.length; c++) {
-            if (/\S/.test(row[c])) positions.push([r, c]);
-        }
-    });
-
-    if (!positions.length) return;
-
-    const glitch = () => {
-        if (document.hidden) { // tab in background: idle instead of animating
-            window.setTimeout(glitch, 1000);
-            return;
-        }
-
-        const byRow = new Map();
-        for (let n = 0; n < MATRIX_GLITCH_COUNT; n++) {
-            const [r, c] = positions[Math.floor(Math.random() * positions.length)];
-            if (!byRow.has(r)) byRow.set(r, new Set());
-            byRow.get(r).add(c);
-        }
-
-        byRow.forEach((cols, r) => {
-            rowEls[r].innerHTML = [...rows[r]].map((char, c) => {
-                if (!cols.has(c)) return escapeHtml(char);
-
-                const symbol = MATRIX_GLITCH_SYMBOLS[Math.floor(Math.random() * MATRIX_GLITCH_SYMBOLS.length)];
-                return `<span class="matrix-glitch">${escapeHtml(symbol)}</span>`;
-            }).join('');
-        });
-
-        window.setTimeout(() => {
-            byRow.forEach((cols, r) => { rowEls[r].textContent = rows[r]; });
-            window.setTimeout(glitch, MATRIX_GLITCH_INTERVAL);
-        }, MATRIX_GLITCH_LENGTH);
-    };
-
-    glitch();
 }
 
 // ── projects ──────────────────────────────────────────────────────────────────
