@@ -40,7 +40,6 @@
         </header>
 
         <section id="about">
-            <h2>about</h2>
             <p>
                 Software developer transitioning to data science with 3+ years of experience and advanced ML training
                 from Cambridge. Building production-ready forecasting models and local-only desktop software.
@@ -49,14 +48,14 @@
                 or by <a href="mailto:aadamhgafar@gmail.com">email ↗</a>.</p>
         </section>
 
-        <section id="projects">
-            <h2>projects</h2>
-            <div class="cards" id="project-grid"></div>
-        </section>
-
-        <section id="education">
-            <h2>education</h2>
-            <div class="cards">
+        <section>
+            <div class="tabs">
+                <button class="tab" aria-expanded="false" aria-controls="projects">&gt; projects<span class="cursor" aria-hidden="true"></span></button>
+                <button class="tab" aria-expanded="false" aria-controls="education">&gt; education<span class="cursor" aria-hidden="true"></span></button>
+                <button class="tab" aria-expanded="false" aria-controls="experience">&gt; experience<span class="cursor" aria-hidden="true"></span></button>
+            </div>
+            <div class="cards" id="projects"></div>
+            <div class="cards" id="education">
                 <article class="card">
                     <h3>MSc Statistics</h3>
                     <ul class="card-desc">
@@ -96,11 +95,7 @@
                     </div>
                 </article>
             </div>
-        </section>
-
-        <section id="experience">
-            <h2>experience</h2>
-            <div class="cards">
+            <div class="cards" id="experience">
                 <article class="card">
                     <h3>Software Developer</h3>
                     <ul class="card-desc">
