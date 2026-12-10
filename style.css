@@ -29,8 +29,8 @@
   --ascii: 'Geist Mono', ui-monospace, monospace;   /* the portrait */
 
   /* space, in rem like every size, so it follows the root size (see type) */
-  --gap:   1.25rem;   /* inside the frame and cards, between cards */
-  --space: 3.5rem;    /* between sections, and under section labels */
+  --gap:   1.25rem;   /* inside cards, between cards */
+  --space: 3.5rem;    /* between sections, under section labels, page sides */
 
   /* the headline's size */
   --type: 3.2rem;
@@ -143,7 +143,7 @@ body::before {
    narrower screen it fills the width */
 .wrap {
   box-sizing:content-box; max-width:calc(80 * .6em);
-  margin:0 auto; padding:0 var(--gap);
+  margin:0 auto; padding:0 var(--space);
   counter-reset:sec;
 }
 
