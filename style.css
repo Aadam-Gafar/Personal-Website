@@ -26,6 +26,15 @@
 
   --mono: 'Kode Mono', ui-monospace, monospace;
 
+  /* space: the same at every width, like a terminal's cells.
+     A narrow screen has fewer columns, not different spacing. */
+  --gap:   1.25rem;   /* inside the frame and cards, between cards */
+  --space: 3.5rem;    /* between sections, and under section labels */
+
+  /* the headline's size, the same at every width. The 80-column page is
+     15 of these wide, so on desktop "BUILDING TOOLS FOR PEOPLE" fits one line */
+  --type: 3.2rem;
+
   /* motion: one speed. snap. */
   --snap: 70ms linear;
 }
@@ -38,8 +47,10 @@ body {
 }
 
 /* ── type ──
-   every piece of text uses one of these five styles. Components add layout
-   and colour only; they never set their own size, weight, case or tracking.
+   every size is the same at every width, so the hierarchy is too. One cell
+   size for text, with hierarchy from weight, colour and case; two
+   exceptions: the headline, the hero's statement, and metadata, the
+   smallest text.
 
      headline       h1       the hero
      section label  h2       numbered by the section counter
@@ -56,7 +67,7 @@ h1 {
   text-transform:uppercase; color:var(--text-bright);
 }
 h2 {
-  font-size:18px; font-weight:400; letter-spacing:.22em;
+  font-size:16px; font-weight:400; letter-spacing:.22em;
   text-transform:uppercase; color:var(--green);
 }
 h3 {
@@ -93,15 +104,15 @@ body::before {
 }
 
 /* ── matrix portrait ──
-   half of the hero lockup (see .hero): 10× the headline's type size wide,
-   starting a quarter of its width in from the headline's left edge. The cell
-   size follows from the art's column count (--cols, set by main.js); Kode
-   Mono glyphs are .6em wide, so the width in ch is exact */
+   half of the hero lockup (see .hero): 10× the headline's size wide, or the
+   column's width when that's narrower, centred in the column. The cell size
+   follows from the art's column count (--cols, set by main.js); Kode Mono
+   glyphs are .6em wide, so the width in ch is exact */
 #matrix-portrait {
-  --ascii-cell: calc(var(--type) * 10 / (var(--cols) * .6));
+  --ascii-cell: calc(min(var(--type) * 10, 100cqi) / (var(--cols) * .6));
   --ascii-row: calc(var(--ascii-cell) * 1.05);
   width:calc(var(--cols) * 1ch);
-  margin:0 0 0 calc(var(--type) * 2.5);
+  margin-inline:auto;
   user-select:none;
   font-family:var(--mono);
   font-size:var(--ascii-cell);
@@ -124,9 +135,13 @@ body::before {
   text-shadow:0 0 8px rgba(61,240,143,.4), 0 0 24px rgba(61,240,143,.2);
 }
 
-/* ── page frame ── */
+/* ── page frame ──
+   a terminal window 80 columns wide (Kode Mono glyphs are .6em). On a
+   screen narrower than that, the window is maximised: the screen edge
+   is the frame */
 .wrap {
-  max-width:960px; margin:0 auto; padding:0 3rem;
+  box-sizing:content-box; max-width:calc(80 * .6em);
+  margin:0 auto; padding:0 var(--gap);
   border-left:1px solid var(--line);
   border-right:1px solid var(--line);
   min-height:100vh;
@@ -134,10 +149,10 @@ body::before {
 }
 
 /* ── header ──
-   just the hero, centred; the content sets the height */
+   just the hero; the content sets the height */
 header.masthead {
-  container-type:inline-size; /* the hero sizes from the column width */
-  padding:1.5rem 0 3.5rem;
+  container-type:inline-size; /* the portrait fits the column */
+  padding:var(--gap) 0 var(--space);
   animation:boot .24s steps(3,end) both;
 }
 
@@ -152,28 +167,27 @@ html.booting .cursor { display:inline-block }
 html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
 
 /* hero lockup: the portrait and the text block (prompt above headline) share
-   one grid cell, anchored to the bottom, so the text overlaps the portrait's
-   lower part, slightly out of register. Everything derives from --type: two
-   lines at every width, so "BUILDING TOOLS FOR PEOPLE" (~14.4em) has to fit
-   the column */
+   one grid cell, anchored to the bottom, so they end together at every
+   width and the text overlaps the portrait, slightly out of register. On
+   desktop the two-line headline covers the portrait's lower part; on a
+   narrow screen it wraps to more lines and covers more of it. The text
+   starts on the page's left edge like all other text */
 .hero {
-  --type:min(3.5rem, 100cqi / 15);
-  width:fit-content; margin:0 auto;
   display:grid; justify-items:start; align-items:end;
 }
 .hero > * { grid-area:1 / 1 }
-/* the line break is in the markup; trimming below the last baseline puts
-   the text right on the portrait's bottom edge */
-.hero h1 { white-space:pre-line; text-box:trim-end alphabetic }
+/* balanced wrapping keeps the lines even; trimming below the last baseline
+   puts the text right on the portrait's bottom edge */
+.hero h1 { text-wrap:balance; text-box:trim-end alphabetic }
 
 /* ── sections ── */
 section {
-  padding:3.5rem 0; border-top:1px solid var(--line);
+  padding:var(--space) 0; border-top:1px solid var(--line);
   counter-increment:sec;
   animation:print-in .4s steps(8,end) both;
 }
 /* the page's bottom space mirrors the masthead's top space */
-section:last-of-type { padding-bottom:1.5rem }
+section:last-of-type { padding-bottom:var(--gap) }
 /* staggered cascade — each section prints in just after the last */
 section:nth-of-type(1) { animation-delay:.12s }
 section:nth-of-type(2) { animation-delay:.22s }
@@ -181,7 +195,7 @@ section:nth-of-type(3) { animation-delay:.32s }
 section:nth-of-type(4) { animation-delay:.42s }
 
 /* section labels are numbered: 01 / ABOUT */
-h2 { margin-bottom:3rem }
+h2 { margin-bottom:var(--space) }
 h2::before {
   content:counter(sec, decimal-leading-zero) ' / ';
   color:var(--text-bright);
@@ -191,16 +205,19 @@ h2::before {
    one entry per card, for projects, education and experience:
    title (a link with ↗ when the entry has one), description (paragraph
    or list), metadata row */
-.cards { display:grid; grid-template-columns:1fr; gap:1.5rem }
+.cards { display:grid; grid-template-columns:1fr; gap:var(--gap) }
 
 .card {
   background:var(--bg-raised); border:1px solid var(--line);
-  padding:1.5rem 1.5rem 1.4rem;
+  padding:var(--gap);
   min-width:0;
 }
 
+/* a date after a title wraps to the next line whole, never mid-range */
+h3 .meta { white-space:nowrap }
+
 .card-desc   { margin:.9rem 0 1.4rem }
-.card-footer { display:flex; gap:1.75rem; border-top:1px solid var(--line); padding-top:1rem }
+.card-footer { display:flex; flex-wrap:wrap; column-gap:var(--gap); border-top:1px solid var(--line); padding-top:1rem }
 .meta-item   { display:flex; align-items:center; gap:.6ch }
 .lang-dot    { width:7px; height:7px; display:inline-block; flex-shrink:0 }
 
@@ -216,8 +233,7 @@ ul.card-desc { list-style:none; display:flex; flex-direction:column; gap:.45rem 
    During the intro the text block sits at the top of the hero with the
    headline collapsed, so the prompt types in the top-left corner. On reveal
    the block drops to the bottom and main.js animates the prompt down onto
-   the headline while decoding it in. The headline keeps its width, so the
-   hero never re-centres and the prompt only moves down. */
+   the headline while decoding it in. */
 html.booting section { display:none }
 html.booting .hero-text { align-self:start }
 html.booting h1 { visibility:hidden; height:0 }
@@ -239,15 +255,4 @@ html.booting h1 { visibility:hidden; height:0 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation:none !important; transition:none !important }
-}
-
-/* ── small screens ── */
-@media (max-width:640px) {
-  .wrap { padding-inline:1.25rem }
-  header.masthead { padding:1.25rem 0 2.5rem }
-  section { padding:2.5rem 0 }
-  section:last-of-type { padding-bottom:1.25rem }
-  h2 { margin-bottom:2rem }
-  .card { padding:1.25rem }
-  .card-footer { flex-wrap:wrap; gap:.75rem 1.25rem }
 }
