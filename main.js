@@ -5,13 +5,13 @@
 const PROJECTS = [
     {
         name: 'Weight Forecasting Pipeline',
-        description: 'Weight forecasting pipeline for athletes using daily nutrition data. Predicts weight trajectory from MacroFactor exports to support controlled weight cuts for combat sports.',
+        description: 'A statistical model that uses imported nutritional data to help coaches and athletes navigate weight cuts safely.',
         languages: ['Jupyter Notebook'],
         url: 'https://github.com/Aadam-Gafar/Weight-Forecasting-Pipeline',
     },
     {
-        name: 'Mono: a distraction-free video library',
-        description: `A desktop app for browsing and watching videos on your computer. Turns your folders into a searchable, streaming-style library without any data leaving your machine.`,
+        name: 'Mono, Your Private Cinema',
+        description: 'Every video on your PC, in one place. No sign-up. No ads. No internet required. Available on the Microsoft Store.',
         languages: ['HTML', 'CSS', 'JavaScript', 'Rust'],
         url: 'https://monoapp.uk',
     },
