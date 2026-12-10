@@ -3,7 +3,7 @@
    foundation: near-black terminal, clinical green grid
    geometry:   1px rules, hard corners, deliberate negative space
    motion:     instant, stepped, calculated — no slow fades
-   type:       Geist Mono for every role · every heading UPPERCASE
+   type:       Kode Mono for every role · every heading UPPERCASE
    ════════════════════════════════════════════════════════════════════ */
 
 *,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
@@ -25,7 +25,7 @@
   --green-glow:  rgba(61,240,143,.45);
   --green-ink:   #02130a;   /* text on green */
 
-  --mono: 'Geist Mono', ui-monospace, monospace;
+  --mono: 'Kode Mono', ui-monospace, monospace;
 
   /* motion: one speed. snap. */
   --snap: 70ms linear;
@@ -62,7 +62,7 @@ body::before {
 /* ── matrix portrait ──
    half of the hero lockup (see .hero): 10× the headline's type size wide,
    starting a quarter of its width in from the headline's left edge. The cell
-   size follows from the art's column count (--cols, set by main.js); Geist
+   size follows from the art's column count (--cols, set by main.js); Kode
    Mono glyphs are .6em wide, so the width in ch is exact */
 #matrix-portrait {
   --ascii-cell: calc(var(--type) * 10 / (var(--cols) * .6));
