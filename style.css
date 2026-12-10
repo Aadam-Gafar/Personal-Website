@@ -107,12 +107,13 @@ body::before {
 }
 
 /* ── matrix portrait ──
-   half of the hero lockup (see .hero): 10× the headline's size wide, or the
-   column's width when that's narrower, centred in the column. The cell size
+   half of the hero lockup (see .hero): as wide as the column, up to 54rem
+   (three-quarters of the desktop column), centred. Phone columns are all
+   narrower than that, so on phones it fills the width. The cell size
    follows from the art's column count (--cols, set by main.js); Geist Mono
    glyphs are .6em wide, so the width in ch is exact */
 #matrix-portrait {
-  --ascii-cell: calc(min(var(--type) * 10, 100cqi) / (var(--cols) * .6));
+  --ascii-cell: calc(min(100cqi, 54rem) / (var(--cols) * .6));
   --ascii-row: calc(var(--ascii-cell) * 1.05);
   width:calc(var(--cols) * 1ch);
   margin-inline:auto;
@@ -148,12 +149,10 @@ body::before {
 }
 
 /* ── header ──
-   just the hero; the content sets the height. It shares the page's edges
-   with everything else and, like a section, leaves --space before the
-   next divider */
+   just the hero; the content sets the height and shares the page's edges
+   with everything else */
 header.masthead {
   container-type:inline-size; /* the portrait fits the column */
-  padding-bottom:var(--space);
   animation:boot .24s steps(3,end) both;
 }
 
@@ -168,17 +167,17 @@ html.booting .cursor { display:inline-block }
 html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
 
 /* hero lockup: the portrait and the text block (prompt above headline) share
-   one grid cell, anchored to the bottom, so they end together at every
-   width and the text overlaps the portrait, slightly out of register. On
-   desktop the two-line headline covers the portrait's lower part; on a
-   narrow screen it wraps to more lines and covers more of it. The text
+   one grid cell, anchored to the bottom, so the text overlaps the portrait,
+   slightly out of register. The portrait runs down to the section divider;
+   the text stops --space above it, like a section's content. The text
    starts on the page's left edge like all other text */
 .hero {
   display:grid; justify-items:start; align-items:end;
 }
 .hero > * { grid-area:1 / 1 }
+.hero-text { margin-bottom:var(--space) }
 /* balanced wrapping keeps the lines even; trimming below the last baseline
-   puts the text right on the portrait's bottom edge */
+   puts the space under the text, not under its line box */
 .hero h1 { text-wrap:balance; text-box:trim-end alphabetic }
 
 /* ── sections ── */
