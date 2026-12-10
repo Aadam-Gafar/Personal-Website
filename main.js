@@ -5,13 +5,13 @@
 const PROJECTS = [
     {
         name: 'Weight Forecasting Pipeline',
-        description: 'Weight forecasting pipeline for athletes using daily nutrition data. Predicts weight trajectory from MacroFactor exports to support controlled weight cuts for combat sports.',
+        description: 'A statistical model that uses imported nutritional data to help coaches and athletes navigate weight cuts safely.',
         languages: ['Jupyter Notebook'],
         url: 'https://github.com/Aadam-Gafar/Weight-Forecasting-Pipeline',
     },
     {
-        name: 'Mono: a distraction-free video library',
-        description: `A desktop app for browsing and watching videos on your computer. Turns your folders into a searchable, streaming-style library without any data leaving your machine.`,
+        name: 'Mono, Your Private Cinema',
+        description: 'Every video on your PC, in one place. No sign-up. No ads. No internet required. Available on the Microsoft Store.',
         languages: ['HTML', 'CSS', 'JavaScript', 'Rust'],
         url: 'https://monoapp.uk',
     },
@@ -19,26 +19,21 @@ const PROJECTS = [
 
 // ── constants ─────────────────────────────────────────────────────────────────
 
-const LANG_COLORS = {
-    Python: '#3572A5', JavaScript: '#f1e05a', HTML: '#e34c26',
-    CSS: '#563d7c', TypeScript: '#2b7489', 'Jupyter Notebook': '#DA5B0B',
-    Rust: '#dea584',
-};
-
 const BOOT_START_DELAY = 180;
-const BOOT_TYPE_SPEED = 24;
+const TYPE_SPEED = 24;             // ms per character the hero prompt types
 const BOOT_ENTER_DELAY = 1000;
 const PROMPT_DROP_DURATION = 400;
 const PROMPT_DROP_EASING = 'steps(8, end)';
-const FLOW_INTERVAL = 24;
-const FLOW_ROWS_PER_FRAME = 4;
-const FLOW_EDGE_ROWS = 6;
+// print-ins: rows printed per frame, rows in the scrambled edge, ms per frame.
+// Section text prints a line at a time, at about the portrait's speed on screen
+const PORTRAIT_FLOW = { rowsPerFrame: 4, edgeRows: 6, interval: 24 };
+const TEXT_FLOW = { rowsPerFrame: 1, edgeRows: 2, interval: 48 };
 const DECODE_INTERVAL = 16;
 const DECODE_CHARS_PER_FRAME = 2;
 const MATRIX_GLITCH_SYMBOLS = '@#%&$WM8B';
 const MATRIX_ART_FILE = 'face.txt';
 // idle signal noise on the portrait; [min, max] pairs are picked from at random
-const NOISE_IDLE = [2500, 5000];   // ms between bursts
+const NOISE_IDLE = [1000, 5000];   // ms between bursts
 const NOISE_FRAMES = 4;            // stepped frames per burst
 const NOISE_INTERVAL = 40;         // ms per frame
 const NOISE_BAND = [1, 5];         // rows that slip together
@@ -50,6 +45,25 @@ const NOISE_CORRUPT_CHANCE = .5;   // per row, per frame
 
 const randInt = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
 
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// types text into a text node one character at a time, then calls done
+function typeInto(node, text, done) {
+    let typed = 0;
+
+    const step = () => {
+        typed += 1;
+        node.textContent = text.slice(0, typed);
+        if (typed < text.length) {
+            window.setTimeout(step, TYPE_SPEED);
+        } else {
+            done();
+        }
+    };
+
+    window.setTimeout(step, TYPE_SPEED);
+}
+
 async function fetchMatrixArt(file) {
     const r = await fetch(file, { cache: 'force-cache' });
     return r.ok ? (await r.text()).replace(/\r\n?/g, '\n') : '';
@@ -59,14 +73,23 @@ async function fetchMatrixArt(file) {
 // every animation frame touches only the few affected rows instead of
 // re-parsing the whole artwork into DOM. CSS does all the sizing from the
 // column count (see #matrix-portrait); rows start blank and keep their
-// height, so the layout is final before the print-in starts.
+// height, so the layout is final before the print-in starts. Fires
+// portraitdone once the art is printed (or failed to load), which starts
+// the sections.
 async function initMatrixPortrait() {
     const portrait = document.getElementById('matrix-portrait');
-    if (!portrait) return;
+    const done = () => window.dispatchEvent(new Event('portraitdone'));
+    if (!portrait) {
+        done();
+        return;
+    }
 
     try {
         const rows = cropToInk((await fetchMatrixArt(MATRIX_ART_FILE)).split('\n'));
-        if (!rows.length) return;
+        if (!rows.length) {
+            done();
+            return;
+        }
 
         portrait.style.setProperty('--cols', Math.max(...rows.map(row => row.length)));
         const rowEls = rows.map(() => {
@@ -76,7 +99,15 @@ async function initMatrixPortrait() {
         });
         portrait.append(...rowEls);
 
-        const start = () => flowInPortrait(rowEls, rows, () => noisePortrait(portrait, rowEls, rows));
+        if (prefersReducedMotion()) {
+            rowEls.forEach((el, i) => { el.textContent = rows[i]; });
+            return;
+        }
+
+        const start = () => flowIn(rows.map((row, i) => [[rowEls[i], row]]), PORTRAIT_FLOW, () => {
+            noisePortrait(portrait, rowEls, rows);
+            done();
+        });
 
         if (document.documentElement.classList.contains('booting')) {
             window.addEventListener('bootdone', start, { once: true });
@@ -85,6 +116,7 @@ async function initMatrixPortrait() {
         }
     } catch {
         portrait.remove();
+        done();
     }
 }
 
@@ -105,22 +137,27 @@ const scrambleRow = row => [...row].map(char =>
         : char
 ).join('');
 
-// reveals the art top-to-bottom: a scrambled leading edge sweeps down,
-// resolving into the final characters row by row. Each frame writes only the
-// rows entering or leaving the edge zone. done runs once the art is printed;
-// with reduced motion the art appears at once and done never runs.
-function flowInPortrait(rowEls, rows, done) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        rowEls.forEach((el, i) => { el.textContent = rows[i]; });
-        return;
-    }
-
+// the print-in, for the portrait and section text: a scrambled leading edge
+// sweeps down, resolving into the final text row by row. A row is a list of
+// [element, text] cells, blank or .unprinted until the edge reaches them.
+// Each frame writes only the rows entering or leaving the edge zone; done
+// runs once everything is printed. reach(i) runs while row i is in the
+// edge, for anything that appears with that row (the cards' boxes).
+// Returns a function that stops the print where it is.
+function flowIn(rows, { rowsPerFrame, edgeRows, interval }, done, reach = () => {}) {
+    const print = (row, scrambled) => row.forEach(([el, text]) => {
+        el.classList.remove('unprinted');
+        el.classList.toggle('matrix-glitch', scrambled);
+        el.textContent = scrambled ? scrambleRow(text) : text;
+    });
     let edge = 0;
+    let stopped = false;
 
     const step = () => {
-        for (let i = Math.max(edge - FLOW_ROWS_PER_FRAME, 0); i < Math.min(edge, rows.length); i++) {
-            rowEls[i].classList.remove('matrix-glitch');
-            rowEls[i].textContent = rows[i];
+        if (stopped) return;
+
+        for (let i = Math.max(edge - rowsPerFrame, 0); i < Math.min(edge, rows.length); i++) {
+            print(rows[i], false);
         }
 
         if (edge >= rows.length) {
@@ -128,16 +165,17 @@ function flowInPortrait(rowEls, rows, done) {
             return;
         }
 
-        for (let i = edge; i < Math.min(edge + FLOW_EDGE_ROWS, rows.length); i++) {
-            rowEls[i].classList.add('matrix-glitch');
-            rowEls[i].textContent = scrambleRow(rows[i]);
+        for (let i = edge; i < Math.min(edge + edgeRows, rows.length); i++) {
+            print(rows[i], true);
+            reach(i);
         }
 
-        edge += FLOW_ROWS_PER_FRAME;
-        window.setTimeout(step, FLOW_INTERVAL);
+        edge += rowsPerFrame;
+        window.setTimeout(step, interval);
     };
 
     step();
+    return () => { stopped = true; };
 }
 
 // moves a row sideways by whole columns (right when positive), keeping its length
@@ -211,10 +249,7 @@ function buildCard(p) {
     const title = p.url
         ? `<a href="${p.url}" target="_blank" rel="noopener">${p.name} ↗</a>`
         : p.name;
-    const langs = (p.languages || []).map(lang => {
-        const dot = LANG_COLORS[lang] ? `<span class="lang-dot" style="background:${LANG_COLORS[lang]}"></span>` : '';
-        return `<span class="meta-item">${dot} ${lang}</span>`;
-    }).join('');
+    const langs = (p.languages || []).map(lang => `<span>${lang}</span>`).join('');
     return `<article class="card">
     <h3>${title}</h3>
     ${p.description ? `<p class="card-desc">${p.description}</p>` : ''}
@@ -223,7 +258,160 @@ function buildCard(p) {
 }
 
 function initProjects() {
-    document.getElementById('project-grid').innerHTML = PROJECTS.map(buildCard).join('');
+    document.getElementById('projects').innerHTML = PROJECTS.map(buildCard).join('');
+}
+
+// ── about and tabs ────────────────────────────────────────────────────────────
+// The boot carries on past the hero, printing the whole page like a
+// terminal, without waiting for you to scroll: once the portrait is done
+// the about text prints in like it, then the tab buttons glitch in
+// together, decoding from scrambled characters like the headline, as the
+// open tab's panel (projects) prints in below them, each card's box
+// printing down with its text. Switching tabs prints the new panel in the
+// same way.
+
+// the text and cards of an element, ready to print in
+const printable = el => ({ cells: splitWords(el), cards: [...el.querySelectorAll('.card')] });
+
+function initIntro(openTab) {
+    if (prefersReducedMotion()) return;
+
+    const aboutText = printable(document.getElementById('about'));
+    hideContent(aboutText);
+    const row = document.querySelector('.tabs');
+    row.classList.add('unprinted');
+    hideContent(openTab);
+
+    // the tabs can't be clicked until they appear, and the panel starts
+    // printing as they do, so its stop is ready for any switch
+    window.addEventListener('portraitdone', () => printContent(aboutText, () => {
+        row.classList.remove('unprinted');
+        row.querySelectorAll('.tab').forEach(button => decodeText(button));
+        openTab.stop = printContent(openTab, () => {});
+    }), { once: true });
+}
+
+// One panel is always open, the first tab's (projects) to start: a tab
+// switches to its panel, and the open tab does nothing. The arrow keys
+// move between the tabs, as in any tab list; only the open tab is in the
+// tab order. Panels are hidden here rather than in the HTML, so without JS
+// all of them show. With reduced motion a panel appears without its
+// print-in. Returns the open tab, which the intro prints in
+function initTabs() {
+    const motion = !prefersReducedMotion();
+
+    const tabs = [...document.querySelectorAll('.tab')].map(button => {
+        const panel = document.getElementById(button.getAttribute('aria-controls'));
+        const tab = { button, panel, stop: () => {} };
+        if (motion) Object.assign(tab, printable(panel));
+        return tab;
+    });
+
+    const setOpen = open => tabs.forEach(tab => {
+        tab.button.setAttribute('aria-selected', tab === open);
+        tab.button.tabIndex = tab === open ? 0 : -1;
+        tab.panel.hidden = tab !== open;
+    });
+
+    // switching scrolls the page so the tab row is at the top of the
+    // screen: the panel is right below it to read, and the other tabs stay
+    // in reach. A smooth scroll, so you see where you've gone; a jump with
+    // reduced motion
+    const switchTo = tab => {
+        const open = tabs.find(other => !other.panel.hidden);
+        if (tab === open) return;
+        open.stop();
+        if (motion) hideContent(tab);
+        setOpen(tab);
+        tab.button.parentElement.scrollIntoView({ block: 'start', behavior: motion ? 'smooth' : 'auto' });
+        if (motion) tab.stop = printContent(tab, () => {});
+    };
+
+    tabs.forEach((tab, i) => {
+        tab.button.addEventListener('click', () => switchTo(tab));
+        tab.button.addEventListener('keydown', e => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (!step) return;
+            const next = tabs[(i + step + tabs.length) % tabs.length];
+            next.button.focus();
+            switchTo(next);
+        });
+    });
+
+    setOpen(tabs[0]);
+    return tabs[0];
+}
+
+
+// wraps each word of an element's text in a span, so the print-in can find
+// the lines by position, and returns [span, text] cells. The spans stay
+// after the print-in: separate spans add up to a hair more width than one
+// run of text, so putting the text back would move a line break that sits
+// right at the column's edge
+function splitWords(el) {
+    const nodes = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+
+    return nodes.flatMap(node => {
+        const cells = [];
+        node.replaceWith(...node.data.split(/(\s+)/).filter(Boolean).map(part => {
+            if (!/\S/.test(part)) return part;
+            const word = document.createElement('span');
+            word.textContent = part;
+            cells.push([word, part]);
+            return word;
+        }));
+        return cells;
+    });
+}
+
+// content before its print-in: words hidden, cards clipped away entirely
+function hideContent({ cells, cards }) {
+    cells.forEach(([word, text]) => {
+        word.className = 'unprinted';
+        word.textContent = text;
+    });
+    cards.forEach(card => { card.style.clipPath = 'inset(0 0 100% 0)'; });
+}
+
+// groups word cells into print-in rows: one row per line on the page
+function linesOf(cells) {
+    const lines = [];
+    let top = -Infinity;
+    for (const cell of cells) {
+        const y = cell[0].getBoundingClientRect().top;
+        if (Math.abs(y - top) > 2) {
+            lines.push([]);
+            top = y;
+        }
+        lines.at(-1).push(cell);
+    }
+    return lines;
+}
+
+// how much of a line's card to keep clipped off below that line: none for
+// the card's last line, so its bottom padding and border print with it
+function boxReveals(lines) {
+    return lines.map(([[word]], i) => {
+        const card = word.closest('.card');
+        if (!card) return null;
+        const last = lines[i + 1]?.[0][0].closest('.card') !== card;
+        const below = last ? 0 : card.getBoundingClientRect().bottom - word.getBoundingClientRect().bottom;
+        return [card, below];
+    });
+}
+
+// prints the content, the cards' boxes printing down with their text;
+// returns a function that stops the print
+function printContent(content, done) {
+    const lines = linesOf(content.cells);
+    const reveals = boxReveals(lines);
+    return flowIn(lines, TEXT_FLOW, done, i => {
+        if (!reveals[i]) return;
+        const [card, below] = reveals[i];
+        card.style.clipPath = below ? `inset(0 0 ${below}px 0)` : '';
+    });
 }
 
 // ── boot sequence ─────────────────────────────────────────────────────────────
@@ -257,27 +445,17 @@ function initBootSequence() {
     }
 
     const fullText = promptText.textContent;
-    let typed = 0;
     promptText.textContent = '';
 
-    const type = () => {
-        typed += 1;
-        promptText.textContent = fullText.slice(0, typed);
-
-        if (typed < fullText.length) {
-            window.setTimeout(type, BOOT_TYPE_SPEED);
-        } else {
-            cursor?.classList.add('waiting');            // cursor blinks while idle
-            window.setTimeout(reveal, BOOT_ENTER_DELAY); // enter ↵
-        }
-    };
-
-    window.setTimeout(type, BOOT_START_DELAY);
+    window.setTimeout(() => typeInto(promptText, fullText, () => {
+        cursor?.classList.add('waiting');            // cursor blinks while idle
+        window.setTimeout(reveal, BOOT_ENTER_DELAY); // enter ↵
+    }), BOOT_START_DELAY);
 }
 
 // resolves an element's text left to right from scrambled glitch characters
 function decodeText(el) {
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || prefersReducedMotion()) return;
 
     const finalText = el.textContent;
     let resolved = 0;
@@ -303,6 +481,8 @@ function decodeText(el) {
 
 // ── init ──────────────────────────────────────────────────────────────────────
 
+// the intro listens for portraitdone, so it's set up before the portrait
+initProjects();
+initIntro(initTabs());
 initBootSequence();
 initMatrixPortrait();
-initProjects();

@@ -1,13 +1,16 @@
 /* ════════════════════════════════════════════════════════════════════
    AG.SYS // DESIGN SYSTEM v4.0
    foundation: near-black terminal, clinical green grid
+   colour:     content in near-grey, green for the terminal itself
    geometry:   1px rules, hard corners, deliberate negative space
    motion:     instant, stepped, calculated — no slow fades
-   type:       Kode Mono · five text styles, all defined under "type"
+   type:       Kode Mono · four text styles, all defined under "type"
    portrait:   Geist Mono
    ════════════════════════════════════════════════════════════════════ */
 
 *,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
+/* hidden always wins, even over a component's own display (the tab panels) */
+[hidden] { display:none !important }
 
 :root {
   /* surface */
@@ -15,13 +18,17 @@
   --bg-raised:   #07120c;
 
   /* the grid */
-  --line:        rgba(120,245,175,.22);
-  --line-strong: rgba(120,245,175,.30);
+  --line:        rgba(120,245,175,.22);   /* card borders, rules inside cards */
+  --line-strong: rgba(120,245,175,.40);   /* section dividers, list dashes */
 
-  /* ink */
-  --text:        #8fa99a;
-  --text-dim:    #7a9083;   /* metadata */
-  --text-bright: #d9eee2;
+  /* ink: content sits on three near-grey levels, evenly spaced in
+     perceived lightness (oklch L .58 / .76 / .94, same hue and chroma).
+     Green is the terminal itself: the hero prompt, the tab buttons and
+     the cursor, the open tab, the portrait, and the page reacting to you
+     (hover, focus, selection). No other hues */
+  --text-dim:    #6c8074;   /* metadata */
+  --text:        #a2b7ab;   /* body */
+  --text-bright: #dbf2e4;   /* headline, titles, links */
   --green:       #3df08f;
   --green-ink:   #02130a;   /* text on green */
 
@@ -29,8 +36,8 @@
   --ascii: 'Geist Mono', ui-monospace, monospace;   /* the portrait */
 
   /* space, in rem like every size, so it follows the root size (see type) */
-  --gap:   1.25rem;   /* inside cards, between cards */
-  --space: 3.5rem;    /* between sections, under section labels; half is the page margin */
+  --gap:   1.25rem;   /* inside cards, between the tab buttons */
+  --space: 3.5rem;    /* between the page's blocks: sections, the tab row, cards; half is the page margin */
 
   /* the headline's size */
   --type: 3.2rem;
@@ -54,9 +61,8 @@ body {
    statement, and metadata, the smallest text.
 
      headline       h1       the hero
-     section label  h2       numbered by the section counter
      entry title    h3       projects, education, experience
-     body           default  paragraphs, lists, the prompt
+     body           default  paragraphs, lists, prompt lines, buttons
      metadata       .meta    dates, places, tech stack; the smallest text */
 html { font-size:66.667% }                           /* body text 16px */
 @media (max-width:640px) { html { font-size:50% } }  /* body text 12px on phones */
@@ -69,10 +75,12 @@ h1 {
   font-size:var(--type); font-weight:700; line-height:1.12; letter-spacing:-.025em;
   text-transform:uppercase; color:var(--text-bright);
 }
-h2 {
-  font-size:1.5rem; font-weight:400; letter-spacing:.22em;
-  text-transform:uppercase; color:var(--green);
-}
+/* the terminal's own lines: body text in green. The hero's "> aadam
+   gafar" sits on the headline; the tab buttons are text-mode buttons,
+   "[ projects ]". Buttons don't inherit type by default, so they're set
+   to body text */
+.prompt, .tab { color:var(--green) }
+button { font:inherit }
 h3 {
   font-size:1.5rem; font-weight:600; letter-spacing:.04em;
   text-transform:uppercase; color:var(--text-bright);
@@ -133,11 +141,14 @@ body::before {
 /* one element per art row: the print-in rewrites single rows, not the whole face */
 .ascii-row { display:block; min-height:var(--ascii-row) }
 
-/* the print-in's scrambled leading edge */
+/* the print-in's scrambled leading edge, in the portrait and section text */
 .matrix-glitch {
   color:rgba(61,240,143,.65);
   text-shadow:0 0 8px rgba(61,240,143,.4), 0 0 24px rgba(61,240,143,.2);
 }
+/* section text waiting for its print-in (main.js): hidden, but it keeps
+   its place, so the layout is final before the print-in starts */
+.unprinted { visibility:hidden }
 
 /* ── page column ──
    80 columns of text wide (Kode Mono glyphs are .6em), centred; on a
@@ -145,7 +156,6 @@ body::before {
 .wrap {
   box-sizing:content-box; max-width:calc(80 * .6em);
   margin:0 auto; padding:calc(var(--space) / 2);
-  counter-reset:sec;
 }
 
 /* ── header ──
@@ -156,12 +166,12 @@ header.masthead {
   animation:boot .24s steps(3,end) both;
 }
 
-.prompt > span { color:var(--green) }
-/* typing indicator: only exists during the boot sequence —
-   solid while typing, blinks during the pre-enter pause, gone after enter */
+/* typing indicator, in its line's colour: the hero prompt's, during the
+   boot sequence only. Solid while typing, blinking ("idle") during the
+   pre-enter pause, gone after enter */
 .cursor {
   display:none; width:.6em; height:1em;
-  background:var(--green); vertical-align:-.15em; margin-left:.35ch;
+  background:currentColor; vertical-align:-.15em; margin-left:.35ch;
 }
 html.booting .cursor { display:inline-block }
 html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
@@ -180,32 +190,37 @@ html.booting .cursor.waiting { animation:blink .5s steps(1) infinite }
    puts the space under the text, not under its line box */
 .hero h1 { text-wrap:balance; text-box:trim-end alphabetic }
 
-/* ── sections ── */
-section {
-  padding:var(--space) 0; border-top:1px solid var(--line);
-  counter-increment:sec;
-  animation:print-in .4s steps(8,end) both;
-}
+/* ── sections ──
+   about, then the tabs; dividers are static. As part of the boot, main.js
+   prints the about text in, glitches the tab buttons in and prints the
+   open panel in */
+section { padding:var(--space) 0; border-top:1px solid var(--line-strong) }
 /* the page's own padding (.wrap) is the space below the last card */
 section:last-of-type { padding-bottom:0 }
-/* staggered cascade — each section prints in just after the last */
-section:nth-of-type(1) { animation-delay:.12s }
-section:nth-of-type(2) { animation-delay:.22s }
-section:nth-of-type(3) { animation-delay:.32s }
-section:nth-of-type(4) { animation-delay:.42s }
 
-/* section labels are numbered: 01 / ABOUT */
-h2 { margin-bottom:var(--space) }
-h2::before {
-  content:counter(sec, decimal-leading-zero) ' / ';
-  color:var(--text-bright);
+/* ── tabs ──
+   projects, education and experience: a centred row of text-mode buttons,
+   "[ projects ]", drawn with bracket characters rather than a box, and
+   one panel of cards for each below the row. One panel is always open,
+   projects to start; the tabs switch between them (main.js). The open
+   tab, and any tab under the pointer or keyboard focus, is in reverse
+   video, like a selected menu item */
+/* switching tabs scrolls the row to the top of the screen (main.js); it
+   stops a page margin short of the edge, like the top of the page */
+.tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--gap); scroll-margin-top:calc(var(--space) / 2) }
+.tab {
+  padding:0; border:0; background:none; cursor:pointer;
+  transition:background var(--snap), color var(--snap);
 }
+.tab:hover, .tab:focus-visible, .tab[aria-selected="true"] { background:var(--green); color:var(--green-ink) }
 
 /* ── cards ──
    one entry per card, for projects, education and experience:
-   title (a link with ↗ when the entry has one), description (paragraph
-   or list), metadata row (place and dates, or tech stack) */
-.cards { display:grid; grid-template-columns:1fr; gap:var(--gap) }
+   title (a link with ↗ when the entry has one), a one-paragraph
+   description, metadata row (place and dates, or tech stack). The tab row
+   and each card are blocks of the page like the hero and the about text,
+   so they're --space apart, like the rest of the page's blocks */
+.cards { display:grid; grid-template-columns:1fr; gap:var(--space); padding-top:var(--space) }
 
 .card {
   background:var(--bg-raised); border:1px solid var(--line);
@@ -215,18 +230,11 @@ h2::before {
 
 .card-desc   { margin:.9rem 0 1.4rem }
 .card-footer { display:flex; flex-wrap:wrap; column-gap:var(--gap); border-top:1px solid var(--line); padding-top:1rem }
-.meta-item   { display:flex; align-items:center; gap:.6ch }
-.lang-dot    { width:7px; height:7px; display:inline-block; flex-shrink:0 }
-
-/* list descriptions: dash bullets, like log lines */
-ul.card-desc { list-style:none; display:flex; flex-direction:column; gap:.45rem }
-.card-desc li { padding-left:1.2rem; position:relative }
-.card-desc li::before { content:'—'; position:absolute; left:0; color:var(--line-strong) }
 
 /* ── boot sequence ──
    html.booting is set inline in <head> (skipped for reduced-motion / no-JS),
    removed by main.js once the prompt finishes "typing" and hits enter.
-   display:none means the sections' animations only start at reveal.
+   The sections stay out (display:none) until reveal.
    During the intro the text block sits at the top of the hero with the
    headline collapsed, so the prompt types in the top-left corner. On reveal
    the block drops to the bottom and main.js animates the prompt down onto
@@ -239,11 +247,6 @@ html.booting h1 { visibility:hidden; height:0 }
 @keyframes boot {
   0%   { opacity:0 }
   100% { opacity:1 }
-}
-/* terminal print: content reveals top-down in hard line-steps */
-@keyframes print-in {
-  0%   { clip-path:inset(0 0 100% 0) }
-  100% { clip-path:inset(0 0 0 0) }
 }
 @keyframes blink {
   0%, 55%  { opacity:1 }
