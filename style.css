@@ -204,7 +204,7 @@ h2::before {
 /* ── cards ──
    one entry per card, for projects, education and experience:
    title (a link with ↗ when the entry has one), description (paragraph
-   or list), metadata row */
+   or list), metadata row (place and dates, or tech stack) */
 .cards { display:grid; grid-template-columns:1fr; gap:var(--gap) }
 
 .card {
@@ -212,9 +212,6 @@ h2::before {
   padding:var(--gap);
   min-width:0;
 }
-
-/* a date after a title wraps to the next line whole, never mid-range */
-h3 .meta { white-space:nowrap }
 
 .card-desc   { margin:.9rem 0 1.4rem }
 .card-footer { display:flex; flex-wrap:wrap; column-gap:var(--gap); border-top:1px solid var(--line); padding-top:1rem }
