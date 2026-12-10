@@ -43,9 +43,12 @@ const MATRIX_ART_FILE = 'face.txt';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
-const link = (cls, href, text) => href
-    ? `<a class="${cls}" href="${href}" target="_blank" rel="noopener">${text}</a>`
-    : `<span class="${cls}">${text}</span>`;
+const link = (href, text, cls) => {
+    const attr = cls ? ` class="${cls}"` : '';
+    return href
+        ? `<a${attr} href="${href}" target="_blank" rel="noopener">${text}</a>`
+        : `<span${attr}>${text}</span>`;
+};
 
 async function fetchMatrixArt(file) {
     const r = await fetch(file, { cache: 'force-cache' });
@@ -144,11 +147,11 @@ function buildCard(p) {
     return `<article class="card">
     <div class="card-body">
       <div class="card-header">
-        ${link('card-title', titleUrl, p.name)}
-        <div class="card-links">${(p.links || []).map(l => link('card-link', l.url, l.label)).join('')}</div>
+        <h3>${link(titleUrl, p.name)}</h3>
+        <div class="card-links">${(p.links || []).map(l => link(l.url, l.label, 'button')).join('')}</div>
       </div>
-      ${p.description ? `<p class="card-desc prose">${p.description}</p>` : ''}
-      ${langs ? `<div class="card-meta">${langs}</div>` : ''}
+      ${p.description ? `<p class="card-desc">${p.description}</p>` : ''}
+      ${langs ? `<div class="card-meta detail">${langs}</div>` : ''}
     </div>
   </article>`;
 }
