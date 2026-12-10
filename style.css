@@ -58,7 +58,7 @@
 
   /* space, in rem like every size, so it follows the root size (see type) */
   --gap:   1.25rem;   /* inside cards, between the tab buttons */
-  --space: 3.5rem;    /* between the page's blocks: sections, the tab row, cards; half is the page margin */
+  --space: 3.5rem;    /* between the page's blocks: sections, the tab row, cards, and the page's top and bottom margin; half is its side margin */
 
   /* the headline's size */
   --type: 3.2rem;
@@ -175,10 +175,12 @@ body::before {
 
 /* ── page column ──
    80 columns of text wide (Kode Mono glyphs are .6em), centred; on a
-   narrower screen it fills the width. The page margin is half a --space */
+   narrower screen it fills the width. The page's top and bottom margin is
+   a --space, like the space between its blocks; the side margin is half
+   that */
 .wrap {
   box-sizing:content-box; max-width:calc(80 * .6em);
-  margin:0 auto; padding:calc(var(--space) / 2);
+  margin:0 auto; padding:var(--space) calc(var(--space) / 2);
 }
 
 /* ── header ──
@@ -240,11 +242,11 @@ section { padding-top:var(--space); border-top:1px solid var(--line-strong); con
    breakpoints are the widest label, [experience], 12 characters, per
    column, plus the --gap between columns */
 /* switching tabs scrolls the row to the top of the screen (main.js); it
-   stops a page margin short of the edge, like the top of the page */
+   stops the page's top margin short of the edge, like the top of the page */
 .tabs {
   display:grid; grid-template-columns:repeat(4, 1fr);
   column-gap:var(--gap); margin-bottom:var(--space);
-  scroll-margin-top:calc(var(--space) / 2);
+  scroll-margin-top:var(--space);
 }
 @container (width < calc(48ch + 3.75rem)) { .tabs { grid-template-columns:repeat(2, 1fr) } }
 @container (width < calc(24ch + 1.25rem)) { .tabs { grid-template-columns:1fr } }
