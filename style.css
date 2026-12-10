@@ -48,7 +48,7 @@ body {
      entry title    h3       projects, education, experience
      body           default  paragraphs, lists, the prompt
      button         .button  button text
-     metadata       .meta    dates, places, tech stack, footer; the smallest text */
+     metadata       .meta    dates, places, tech stack; the smallest text */
 body {
   font-family:var(--mono);
   font-size:16px; font-weight:400; line-height:1.75;
@@ -192,6 +192,8 @@ section {
   position:relative; counter-increment:sec;
   animation:print-in .4s steps(8,end) both;
 }
+/* the page's bottom space mirrors the masthead's top space */
+section:last-of-type { padding-bottom:1.5rem }
 /* staggered cascade — each section prints in just after the last */
 section:nth-of-type(1) { animation-delay:.12s }
 section:nth-of-type(2) { animation-delay:.22s }
@@ -250,20 +252,12 @@ ul.card-desc { list-style:none; display:flex; flex-direction:column; gap:.45rem 
 .card-desc li { padding-left:1.2rem; position:relative }
 .card-desc li::before { content:'—'; position:absolute; left:0; color:var(--line-strong) }
 
-/* ── footer ── */
-footer {
-  padding:3rem 0 3.5rem; border-top:1px solid var(--line);
-  display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;
-  animation:print-in .4s steps(8,end) both; animation-delay:.72s;
-}
-
 /* ── boot sequence ──
    html.booting is set inline in <head> (skipped for reduced-motion / no-JS),
    removed by main.js once the prompt finishes "typing" and hits enter.
    display:none means the boot animations only start at reveal. */
 html.booting h1,
-html.booting section,
-html.booting footer { display:none }
+html.booting section { display:none }
 /* keep the links' box in flow so the prompt row height doesn't jump on reveal */
 html.booting .header-links { visibility:hidden }
 
@@ -293,6 +287,7 @@ html.booting .header-links { visibility:hidden }
   header.masthead { padding:1.25rem 0 2.5rem }
   .hero { margin-top:2.5rem }
   section { padding:2.5rem 0 }
+  section:last-of-type { padding-bottom:1.25rem }
   .section-head { margin-bottom:2rem }
   .card { padding:1.25rem }
   .card-footer { flex-wrap:wrap; gap:.75rem 1.25rem }
