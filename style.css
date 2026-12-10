@@ -112,17 +112,12 @@ h2,h3 { font-size:inherit; font-weight:inherit; color:inherit }
 h1,h2,h3,h4,h5,h6,.card-title { text-transform:uppercase }
 
 /* ── header ──
-   the masthead is the title screen, 70% of the screen tall: three rows with
-   equal outer tracks, so the hero sits dead centre. Prompt pinned to the top;
-   the bottom track stays empty, balancing it */
+   prompt row, then the hero centred below it; the content sets the height */
 header.masthead {
   container-type:inline-size; /* the hero sizes from the column width */
-  display:grid; grid-template-rows:1fr auto 1fr; row-gap:2rem;
-  min-height:70vh; min-height:70svh;
-  padding-block:3rem;
+  padding:3rem 0 3.5rem;
   animation:boot .24s steps(3,end) both;
 }
-.masthead .prompt { align-self:start }
 
 /* hero lockup: portrait and headline share one grid cell, bottoms aligned,
    so the headline overlaps the portrait's lower part, slightly out of
@@ -130,7 +125,7 @@ header.masthead {
    "BUILDING TOOLS FOR PEOPLE" (~14.4em) has to fit the column */
 .hero {
   --type:min(2.25rem, 100cqi / 15);
-  justify-self:center;
+  width:fit-content; margin:3.5rem auto 0;
   display:grid; justify-items:start; align-items:end;
 }
 .hero > * { grid-area:1 / 1 }
@@ -304,7 +299,8 @@ html.booting .header-links { visibility:hidden }
 /* ── small screens ── */
 @media (max-width:640px) {
   .wrap { padding-inline:1.25rem }
-  header.masthead { padding-block:2rem }
+  header.masthead { padding:2rem 0 2.5rem }
+  .hero { margin-top:2.5rem }
   section { padding:2.5rem 0 }
   .section-head { margin-bottom:2rem }
   .card-body { padding:1.25rem }
