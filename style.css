@@ -152,7 +152,7 @@ body::before {
    prompt row, then the hero centred below it; the content sets the height */
 header.masthead {
   container-type:inline-size; /* the hero sizes from the column width */
-  padding:3rem 0 3.5rem;
+  padding:1.5rem 0 3.5rem;
   animation:boot .24s steps(3,end) both;
 }
 
@@ -290,7 +290,7 @@ html.booting .header-links { visibility:hidden }
 /* ── small screens ── */
 @media (max-width:640px) {
   .wrap { padding-inline:1.25rem }
-  header.masthead { padding:2rem 0 2.5rem }
+  header.masthead { padding:1.25rem 0 2.5rem }
   .hero { margin-top:2.5rem }
   section { padding:2.5rem 0 }
   .section-head { margin-bottom:2rem }
