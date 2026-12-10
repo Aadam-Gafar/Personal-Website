@@ -143,7 +143,7 @@ body::before {
    narrower screen it fills the width */
 .wrap {
   box-sizing:content-box; max-width:calc(80 * .6em);
-  margin:0 auto; padding:0 var(--space);
+  margin:0 auto; padding: var(--space);
   counter-reset:sec;
 }
 
@@ -151,7 +151,7 @@ body::before {
    just the hero; the content sets the height */
 header.masthead {
   container-type:inline-size; /* the portrait fits the column */
-  padding:var(--gap) 0 var(--space);
+  padding: 0 var(--space);
   animation:boot .24s steps(3,end) both;
 }
 
@@ -185,8 +185,8 @@ section {
   counter-increment:sec;
   animation:print-in .4s steps(8,end) both;
 }
-/* the page's bottom space mirrors the masthead's top space */
-section:last-of-type { padding-bottom:var(--gap) }
+/* the page's own padding (.wrap) is the space below the last card */
+section:last-of-type { padding-bottom:0 }
 /* staggered cascade — each section prints in just after the last */
 section:nth-of-type(1) { animation-delay:.12s }
 section:nth-of-type(2) { animation-delay:.22s }
