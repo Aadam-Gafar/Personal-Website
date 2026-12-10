@@ -26,13 +26,12 @@
 
   --mono: 'Kode Mono', ui-monospace, monospace;
 
-  /* space: the same at every width, like a terminal's cells.
-     A narrow screen has fewer columns, not different spacing. */
+  /* space, in rem like every size, so it follows the root size (see type) */
   --gap:   1.25rem;   /* inside the frame and cards, between cards */
   --space: 3.5rem;    /* between sections, and under section labels */
 
-  /* the headline's size, the same at every width. The 80-column page is
-     15 of these wide, so on desktop "BUILDING TOOLS FOR PEOPLE" fits one line */
+  /* the headline's size. The 80-column page is 15 of these wide, so on
+     desktop "BUILDING TOOLS FOR PEOPLE" fits one line */
   --type: 3.2rem;
 
   /* motion: one speed. snap. */
@@ -47,19 +46,21 @@ body {
 }
 
 /* ── type ──
-   every size is the same at every width, so the hierarchy is too. One cell
-   size for text, with hierarchy from weight, colour and case; two
-   exceptions: the headline, the hero's statement, and metadata, the
-   smallest text.
+   every size and space is in rem, so the root size scales the whole page
+   and the hierarchy is the same at every width. Phones get a smaller root
+   size; nothing else changes. One cell size for text, with hierarchy from
+   weight, colour and case; two exceptions: the headline, the hero's
+   statement, and metadata, the smallest text.
 
      headline       h1       the hero
      section label  h2       numbered by the section counter
      entry title    h3       projects, education, experience
      body           default  paragraphs, lists, the prompt
      metadata       .meta    dates, places, tech stack; the smallest text */
+@media (max-width:640px) { html { font-size:50% } }  /* 14px, from 16px */
 body {
   font-family:var(--mono);
-  font-size:16px; font-weight:400; line-height:1.75;
+  font-size:1.5rem; font-weight:400; line-height:1.75;
   color:var(--text);
 }
 h1 {
@@ -67,15 +68,15 @@ h1 {
   text-transform:uppercase; color:var(--text-bright);
 }
 h2 {
-  font-size:16px; font-weight:400; letter-spacing:.22em;
+  font-size:1.5rem; font-weight:400; letter-spacing:.22em;
   text-transform:uppercase; color:var(--green);
 }
 h3 {
-  font-size:16px; font-weight:600; letter-spacing:.04em;
+  font-size:1.5rem; font-weight:600; letter-spacing:.04em;
   text-transform:uppercase; color:var(--text-bright);
 }
 .meta {
-  font-size:13px; font-weight:400; letter-spacing:.12em;
+  font-size:1rem; font-weight:400; letter-spacing:.12em;
   text-transform:uppercase; color:var(--text-dim);
 }
 
