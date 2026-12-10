@@ -39,7 +39,7 @@ const DECODE_CHARS_PER_FRAME = 2;
 const MATRIX_GLITCH_SYMBOLS = '@#%&$WM8B';
 const MATRIX_ART_FILE = 'face.txt';
 // idle signal noise on the portrait; [min, max] pairs are picked from at random
-const NOISE_IDLE = [1000, 5000];   // ms between bursts
+const NOISE_IDLE = [1000, 2500];   // ms between bursts
 const NOISE_FRAMES = 4;            // stepped frames per burst
 const NOISE_INTERVAL = 40;         // ms per frame
 const NOISE_BAND = [1, 5];         // rows that slip together
